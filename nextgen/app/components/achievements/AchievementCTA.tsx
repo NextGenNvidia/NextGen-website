@@ -30,7 +30,7 @@ export default function AchievementCTA() {
           viewport={{ once: true }}
           className="text-gray-400 text-sm md:text-lg max-w-2xl mx-auto leading-relaxed mb-10"
         >
-          Join NextGen Supercomputing and contribute to cutting-edge research,
+          Join NextGen Supercomputing and contribute to applied research,
           open source, AI, machine learning, and high-performance computing.
         </motion.p>
 

@@ -1,22 +1,22 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { motion, useMotionValue, useSpring, animate, AnimatePresence } from "framer-motion";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import Image, { type StaticImageData } from "next/image";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
   MapPin,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   X,
   ExternalLink,
   ArrowUpRight,
   Clock,
   Cpu,
 } from "lucide-react";
-import AIArena from "./Assets1/AIArena.png";
-import AISummit from "./Assets1/AISummit.png";
-import NextGenInauguration from "./Assets1/NextGenInauguration.png";
+import AIArena from "../events/Assets/AIArena.png";
+import AISummit from "../events/Assets/AISummit.png";
+import NextGenInauguration from "../events/Assets/NextGenInauguration.png";
 
 // ─── Event Data Interface ───────────────────────────────────────────────────
 interface EventItem {
@@ -28,7 +28,7 @@ interface EventItem {
   location: string;
   description: string;
   longDescription?: string;
-  image: string;
+  image: StaticImageData;
   registrationLink?: string;
 }
 
@@ -42,10 +42,10 @@ const events: EventItem[] = [
     time: "11:00 AM - 11:00 AM",
     location: "Central Library",
     description:
-      "The AI Arena: Gotham Edition is a 24-hour National Level Machine Learning Hackathon followed by an exclusive AI Summit featuring industry leaders and innovators.",
+      "The AI Arena: Gotham Edition is a 24-hour National Level Machine Learning Hackathon followed by an exclusive AI Summit featuring industry leaders and practitioners.",
     longDescription:
-      "The AI Arena: Gotham Edition is a 24-hour National Level Machine Learning Hackathon followed by an exclusive AI Summit featuring industry leaders and innovators. Student teams compete in building cutting-edge ML models and high-performance computing pipelines.",
-    image: AIArena.src,
+      "The AI Arena: Gotham Edition is a 24-hour National Level Machine Learning Hackathon followed by an exclusive AI Summit featuring industry leaders and practitioners. Student teams compete in building production ML models and high-performance computing pipelines.",
+    image: AIArena,
     registrationLink: "https://hackathon.nextgen-supercomputing.in/",
   },
   {
@@ -56,11 +56,11 @@ const events: EventItem[] = [
     time: "11:00 AM - 5:00 PM",
     location: "Auditorium",
     description:
-      "AI Summit 2026 explored Responsible AI and digital transformation. Through expert panels and power talks, the event fostered industry-academia connections and prepared attendees for an AI-driven future.",
+      "AI Summit 2026 explored Responsible AI and digital transformation. Through expert panels and power talks, the event connected industry and academia around practical AI engineering.",
     longDescription:
-      "AI Summit 2026 explored Responsible AI and digital transformation. Through expert panels and power talks, the event fostered industry-academia connections and prepared attendees for an AI-driven future.",
-    image: AISummit.src,
-    registrationLink: "https://aisummit2026.com",
+      "AI Summit 2026 explored Responsible AI and digital transformation. Through expert panels and power talks, the event connected industry and academia around practical AI engineering.",
+    image: AISummit,
+    registrationLink: "https://aisummit.kiet.edu/",
   },
   {
     id: "nextgen-inauguration",
@@ -70,12 +70,11 @@ const events: EventItem[] = [
     time: "11:00 AM",
     location: "NextGen Supercomputing Lab",
     description:
-      "The 𝐃𝐞𝐩𝐚𝐫𝐭𝐦𝐞𝐧𝐭 𝐨𝐟 𝐂𝐒𝐄 (𝐀𝐈 & 𝐀𝐈𝐌𝐋) proudly launched the 𝐍𝐞𝐱𝐭𝐆𝐞𝐧 𝐒𝐮𝐩𝐞𝐫𝐜𝐨𝐦𝐩𝐮𝐭𝐢𝐧𝐠 𝐂𝐥𝐮𝐛 on 𝟔𝐭𝐡 𝐍𝐨𝐯𝐞𝐦𝐛𝐞𝐫 𝟐𝟎𝟐𝟓, driven by the motto “𝐁𝐮𝐢𝐥𝐝𝐢𝐧𝐠 𝐏𝐫𝐨𝐝𝐮𝐜𝐭𝐢𝐨𝐧 𝐁𝐫𝐚𝐢𝐧𝐬”. Powered by the 𝐍𝐕𝐈𝐃𝐈𝐀 𝐃𝐆𝐗 𝐀𝟏𝟎𝟎 𝐒𝐮𝐩𝐞𝐫𝐜𝐨𝐦𝐩𝐮𝐭𝐞𝐫, one of the most advanced AI systems in academia, the club will fuel cutting-edge research in AI, ML, Generative AI, and High-Performance Computing.",
+      "The Department of CSE (AI & AIML) launched the NextGen Supercomputing Club on 6th November 2025 with the motto \"Building Production Brains\". Powered by the NVIDIA DGX A100 Supercomputer, the club supports student research in AI, ML, Generative AI, and High-Performance Computing.",
     longDescription:
-      "The 𝐃𝐞𝐩𝐚𝐫𝐭𝐦𝐞𝐧𝐭 𝐨𝐟 𝐂𝐒𝐄 (𝐀𝐈 & 𝐀𝐈𝐌𝐋) proudly launched the 𝐍𝐞𝐱𝐭𝐆𝐞𝐧 𝐒𝐮𝐩𝐞𝐫𝐜𝐨𝐦𝐩𝐮𝐭𝐢𝐧𝐠 𝐂𝐥𝐮𝐛 on 𝟔𝐭𝐡 𝐍𝐨𝐯𝐞𝐦𝐛𝐞𝐫 𝟐𝟎𝟐𝟓, driven by the motto “𝐁𝐮𝐢𝐥𝐝𝐢𝐧𝐠 𝐏𝐫𝐨𝐝𝐮𝐜𝐭𝐢𝐨𝐧 𝐁𝐫𝐚𝐢𝐧𝐬”. Powered by the 𝐍𝐕𝐈𝐃𝐈𝐀 𝐃𝐆𝐗 𝐀𝟏𝟎𝟎 𝐒𝐮𝐩𝐞𝐫𝐜𝐨𝐦𝐩𝐮𝐭𝐞𝐫, one of the most advanced AI systems in academia, the club will fuel cutting-edge research in AI, ML, Generative AI, and High-Performance Computing.",
-    image: NextGenInauguration.src,
-    registrationLink:
-      "https://www.linkedin.com/posts/kiet-deemed-to-be-university_kiet-nextgensupercomputingclub-generativeai-activity-7392887757292896256-vvW2?utm_source=share&utm_medium=member_desktop&rcm=ACoAAF45N74BG7Wta5OrNwAt7QaKqgnqpgm-hSI",
+      "The Department of CSE (AI & AIML) launched the NextGen Supercomputing Club on 6th November 2025 with the motto \"Building Production Brains\". Powered by the NVIDIA DGX A100 Supercomputer, the club supports student research in AI, ML, Generative AI, and High-Performance Computing.",
+    image: NextGenInauguration,
+    registrationLink: "https://lnkd.in/p/g9vUaWiP",
   },
 ];
 
@@ -160,9 +159,9 @@ function CoverflowCard({
           filter: blur > 0 && !reducedMotion ? `blur(${blur}px)` : undefined,
         }}
       >
-        {/* Animated Active Top Laser Line */}
+        {/* Top Accent Line */}
         {isActive && (
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#4DBC1B] to-transparent z-30 animate-pulse" />
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#4DBC1B] to-transparent z-30" />
         )}
 
         {/* Ambient Top Glow on Active */}
@@ -195,10 +194,13 @@ function CoverflowCard({
         {/* ─── Card Image Header ──────────────────────────────────────── */}
         <div className="relative w-full h-44 sm:h-48 overflow-hidden bg-black border-b border-white/5">
           {event.image ? (
-            <img
+            <Image
               src={event.image}
               alt={event.title}
-              className={`w-full h-full object-cover transition-transform duration-700 ease-out ${
+              fill
+              sizes="(max-width: 768px) 85vw, 380px"
+              loading="lazy"
+              className={`object-cover transition-transform duration-700 ease-out ${
                 isActive ? "scale-105" : "scale-100 group-hover:scale-105 opacity-70"
               }`}
             />
@@ -220,7 +222,7 @@ function CoverflowCard({
                   : "text-gray-300 border border-white/10 bg-black/60"
               }`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4DBC1B] animate-ping inline-block mr-0.5" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4DBC1B] inline-block mr-0.5" />
               {event.category}
             </span>
           </div>
@@ -412,7 +414,6 @@ export default function EventsSection() {
         className="text-center mb-16 md:mb-20"
       >
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#4DBC1B]/30 bg-[#4DBC1B]/5 mb-3">
-          <Sparkles className="w-3.5 h-3.5 text-[#4DBC1B]" />
           <span className="text-[#4DBC1B] text-[11px] font-bold tracking-[0.25em] uppercase">
             Campus Initiatives & Workshops
           </span>
@@ -518,7 +519,6 @@ export default function EventsSection() {
               exit={{ scale: 0.92, opacity: 0, y: 20 }}
               transition={{ type: "spring", stiffness: 300, damping: 25 }}
               onClick={(e) => e.stopPropagation()}
-              data-lenis-prevent="true"
               className="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-3xl bg-[#0d0f0d] border border-[#4DBC1B]/40 shadow-[0_0_80px_rgba(77,188,27,0.25)] overflow-hidden"
             >
               {/* Top Glow */}
@@ -538,19 +538,20 @@ export default function EventsSection() {
                 <X className="w-4 h-4" />
               </button>
 
-              {/* 📜 Scrollable Content Body */}
+              {/* Scrollable Content Body */}
               <div
-                data-lenis-prevent="true"
                 className="flex-1 overflow-y-auto p-5 sm:p-7 md:p-8 overscroll-contain"
                 style={{ WebkitOverflowScrolling: "touch" }}
               >
                 {/* Image Banner */}
-                {selectedEvent.image && selectedEvent.image.trim() !== "" ? (
+                {selectedEvent.image ? (
                   <div className="relative w-full h-56 sm:h-72 md:h-80 rounded-2xl overflow-hidden mb-5 border border-white/10 bg-black flex items-center justify-center p-2 shadow-inner">
-                    <img
+                    <Image
                       src={selectedEvent.image}
                       alt={selectedEvent.title}
-                      className="w-full h-full object-contain"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 768px"
+                      className="object-contain"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0d0f0d]/90 via-transparent to-transparent pointer-events-none" />
                   </div>

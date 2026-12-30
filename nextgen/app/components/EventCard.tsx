@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Calendar, MapPin, Clock } from "lucide-react";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 
 interface EventProps {
     title: string;
@@ -10,7 +10,7 @@ interface EventProps {
     time: string;
     location: string;
     description: string;
-    image: string;
+    image: string | StaticImageData;
     status: "upcoming" | "past";
     registrationLink?: string;
     delay?: number;
@@ -38,13 +38,15 @@ export default function EventCard({
             className="group relative bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden hover:border-[#4DBC1B]/50 transition-colors duration-300 flex flex-col h-full"
         >
             {/* Image Section */}
-            <div className="relative h-48 w-full overflow-hidden">
-                <div className="absolute inset-0 bg-gray-800 animate-pulse" />
+            <div className="relative h-48 w-full overflow-hidden bg-zinc-900">
                 {image && (
-                    <img
+                    <Image
                         src={image}
                         alt={title}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        loading="lazy"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                 )}
 
@@ -87,6 +89,8 @@ export default function EventCard({
                     {isUpcoming ? (
                         <a
                             href={registrationLink || "#"}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="block w-full py-2 text-center text-sm font-bold text-black bg-[#4DBC1B] rounded-lg hover:bg-[#3da015] transition-colors"
                         >
                             Register Now

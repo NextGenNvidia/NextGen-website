@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, memo, useCallback } from "react";
+import { useState, useEffect, useRef, memo, useCallback } from "react";
 import dynamic from "next/dynamic";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import InteractiveDotGrid from "./InteractiveDotGrid";
 import { useScrollContext } from "./SmoothScrollProvider";
 
@@ -18,118 +18,135 @@ const HeroScene = dynamic(() => import("./HeroScene"), {
     ),
 });
 
-// ─── Typewriter Text ─────────────────────────────────────────────────────────
+// ─── Typewriter Text (non-blocking, reduced-motion safe) ─────────────────────
 const TypewriterText = memo(({
     text,
-    speed = 50,
+    speed = 35,
     startNow,
-    onDone
+    reducedMotion,
+    onDone,
 }: {
     text: string;
     speed?: number;
     startNow: boolean;
+    reducedMotion: boolean;
     onDone?: () => void;
 }) => {
-    const [displayed, setDisplayed] = useState("");
-    const [done, setDone] = useState(false);
+    const [count, setCount] = useState(reducedMotion ? text.length : 0);
 
     useEffect(() => {
+        if (reducedMotion) {
+            onDone?.();
+            return;
+        }
         if (!startNow) return;
+
         let i = 0;
-        setDisplayed("");
-        setDone(false);
         const interval = setInterval(() => {
             i++;
-            setDisplayed(text.slice(0, i));
+            setCount(i);
             if (i >= text.length) {
                 clearInterval(interval);
-                setDone(true);
-                if (onDone) onDone();
+                onDone?.();
             }
         }, speed);
+
         return () => clearInterval(interval);
-    }, [text, speed, startNow]);
+    }, [text, speed, startNow, reducedMotion, onDone]);
+
+    const displayed = text.slice(0, count);
+    const done = count >= text.length;
 
     return (
-        <>
-            {displayed}
-            {!done && startNow && (
-                <motion.span
-                    animate={{ opacity: [1, 0] }}
-                    transition={{ duration: 0.5, repeat: Infinity }}
-                    className="text-[#4DBC1B]"
-                >
-                    |
-                </motion.span>
-            )}
-        </>
+        <span className="relative inline-block">
+            {/* Invisible full text reserves exact height/width to prevent layout shift */}
+            <span className="invisible select-none" aria-hidden="true">
+                {text}
+            </span>
+            <span className="absolute inset-0">
+                {displayed}
+                {!done && startNow && (
+                    <span className="text-[#4DBC1B] animate-pulse">|</span>
+                )}
+            </span>
+        </span>
     );
 });
 TypewriterText.displayName = "TypewriterText";
 
-// ─── Fade-up animation variants ──────────────────────────────────────────────
-const fadeUpVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: (i: number) => ({
-        opacity: 1,
-        y: 0,
-        transition: {
-            duration: 0.6,
-            delay: 0.1 + i * 0.1,
-            ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number],
-        },
-    }),
-};
-
 // ─── Hero Component ──────────────────────────────────────────────────────────
-export default function Hero({ ready = true, skipAnimation = false }: { ready?: boolean; skipAnimation?: boolean }) {
+export default function Hero() {
     const { scrollTo } = useScrollContext();
-    const { scrollYProgress } = useScroll();
-    const heroOpacity = useTransform(scrollYProgress, [0, 0.15], [1, 0]);
-    const heroScale = useTransform(scrollYProgress, [0, 0.15], [1, 0.97]);
-    const heroY = useTransform(scrollYProgress, [0, 0.15], [0, -40]);
+    const shouldReduceMotion = useReducedMotion() ?? false;
+    const sectionRef = useRef<HTMLElement>(null);
+    const { scrollYProgress } = useScroll({
+        target: sectionRef,
+        offset: ["start start", "end start"],
+    });
+    const heroOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+    const heroScale = useTransform(scrollYProgress, [0, 0.7], [1, 0.96]);
+    const leftY = useTransform(scrollYProgress, [0, 1], [0, -70]);
+    const rightY = useTransform(scrollYProgress, [0, 1], [0, -130]);
 
-    const [startLine1, setStartLine1] = useState(skipAnimation);
-    const [line1Done, setLine1Done] = useState(skipAnimation);
-    const [line2Done, setLine2Done] = useState(skipAnimation);
-
+    const [line1Done, setLine1Done] = useState(shouldReduceMotion);
+    const [line2Done, setLine2Done] = useState(shouldReduceMotion);
+    const [scrollUnlocked, setScrollUnlocked] = useState(shouldReduceMotion);
     const handleLine1Done = useCallback(() => setLine1Done(true), []);
-    const handleLine2Done = useCallback(() => {
-        setLine2Done(true);
-        sessionStorage.setItem("nextgen_hero_done", "1");
-    }, []);
+    const handleLine2Done = useCallback(() => setLine2Done(true), []);
+    const showUI = shouldReduceMotion || line2Done;
 
     useEffect(() => {
-        if (!ready || skipAnimation) return;
-        const t = setTimeout(() => setStartLine1(true), 100);
-        return () => clearTimeout(t);
-    }, [ready, skipAnimation]);
+        if (shouldReduceMotion || !showUI) return;
+        const timer = setTimeout(() => setScrollUnlocked(true), 700);
+        return () => clearTimeout(timer);
+    }, [showUI, shouldReduceMotion]);
 
-    const showUI = line2Done;
+    useEffect(() => {
+        if (scrollUnlocked) {
+            document.documentElement.style.overflow = "";
+            document.body.style.overflow = "";
+            return;
+        }
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.documentElement.style.overflow = "";
+            document.body.style.overflow = "";
+        };
+    }, [scrollUnlocked]);
 
     return (
-        <section className="relative flex items-center min-h-screen overflow-hidden">
+        <section ref={sectionRef} className="relative flex items-center min-h-screen overflow-hidden">
             {/* Fullscreen background particle grid */}
             <div className="absolute inset-0 z-0">
-                <MemoizedGrid startAnimation={showUI} />
+                <MemoizedGrid startAnimation={true} />
             </div>
 
             {/* Ambient background glow */}
-            <motion.div
-                animate={{ opacity: [0.06, 0.12, 0.06], scale: [1, 1.08, 1] }}
-                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[700px] bg-[#4DBC1B]/8 rounded-full blur-[160px] -z-10 will-change-transform pointer-events-none"
+            <div
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[550px] bg-[#4DBC1B]/10 rounded-full blur-[120px] -z-10 pointer-events-none"
             />
 
             <motion.div
-                style={{ opacity: heroOpacity, scale: heroScale, y: heroY }}
+                style={
+                    shouldReduceMotion
+                        ? undefined
+                        : { opacity: heroOpacity, scale: heroScale, willChange: "transform, opacity" }
+                }
                 className="relative z-10 w-full flex flex-col lg:flex-row items-center lg:items-center min-h-screen"
             >
-                {/* ─── LEFT: HPC Mission Control Interface Panel ────────────────────────────────── */}
-                <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-10 md:px-16 lg:px-20 pt-28 sm:pt-32 lg:pt-0 pb-8 lg:pb-0">
+                {/* ─── LEFT: HPC Interface Panel (starts dead-center on desktop, glides left) ─── */}
+                <motion.div
+                    style={shouldReduceMotion ? undefined : { y: leftY }}
+                    className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-10 md:px-16 lg:px-20 pt-28 sm:pt-32 lg:pt-0 pb-8 lg:pb-0"
+                >
                     
                     {/* Control Panel Framed Box with Corner Bracket Accents */}
-                    <div className="relative p-6 sm:p-8 rounded-xl border border-[#4DBC1B]/15 bg-black/40 backdrop-blur-md max-w-[560px]">
+                    <div
+                        className={`relative p-6 sm:p-8 rounded-xl border border-[#4DBC1B]/15 bg-black/40 backdrop-blur-md w-full max-w-[560px] mx-auto lg:mx-0 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+                            !showUI && !shouldReduceMotion ? "lg:translate-x-[calc(50vw-5rem-50%)]" : "lg:translate-x-0"
+                        }`}
+                    >
                         
                         {/* Corner Bracket Accents (┌ ┐ └ ┘) */}
                         <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-[#4DBC1B]/60 rounded-tl-sm pointer-events-none" />
@@ -149,31 +166,33 @@ export default function Hero({ ready = true, skipAnimation = false }: { ready?: 
                         {/* 1. TOP STATUS BAR */}
                         <div className="flex items-center justify-between text-[10px] font-mono tracking-[0.25em] text-[#4DBC1B]/80 uppercase pb-4 mb-4 border-b border-[#4DBC1B]/20">
                             <span className="flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#4DBC1B] animate-pulse" />
-                                RESEARCH CLUSTER ACTIVE
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#4DBC1B]" />
+                                RESEARCH CLUSTER
                             </span>
-                            <span className="text-gray-500 hidden sm:inline">SYS_ID: HPC-NODE-01</span>
+                            <span className="text-gray-500 hidden sm:inline">HPC-NODE-01</span>
                         </div>
 
                         {/* 2. MAIN TITLE & SUBTITLE */}
                         <div className="mb-5">
-                            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-2 leading-[1.1] min-h-[1.2em]">
+                            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-2 leading-[1.1]">
                                 <TypewriterText
                                     text="From Code to Supercomputers"
-                                    speed={50}
-                                    startNow={startLine1}
+                                    speed={35}
+                                    startNow={true}
+                                    reducedMotion={shouldReduceMotion}
                                     onDone={handleLine1Done}
                                 />
                             </h1>
 
                             <h2
-                                className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-[#4DBC1B] leading-[1.15] min-h-[1.2em]"
+                                className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-[#4DBC1B] leading-[1.15]"
                                 style={{ textShadow: "0 0 30px rgba(77, 188, 27, 0.35)" }}
                             >
                                 <TypewriterText
                                     text="Your Journey Starts Here"
-                                    speed={50}
+                                    speed={35}
                                     startNow={line1Done}
+                                    reducedMotion={shouldReduceMotion}
                                     onDone={handleLine2Done}
                                 />
                             </h2>
@@ -184,16 +203,13 @@ export default function Hero({ ready = true, skipAnimation = false }: { ready?: 
 
                         {/* 3. DESCRIPTION */}
                         <motion.div
-                            variants={fadeUpVariants}
-                            initial="hidden"
-                            animate={showUI ? "visible" : "hidden"}
-                            custom={0}
+                            initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                            animate={showUI ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+                            transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
                             className="mb-5"
                         >
                             <p className="text-xs sm:text-sm text-gray-300 leading-relaxed max-w-[460px] font-mono opacity-90">
-                                Building next-generation high-performance computing infrastructure.
-                                From GPU clusters to distributed AI systems — we push the boundaries
-                                of what&apos;s possible.
+                                Building high-performance computing infrastructure, GPU clusters, and distributed AI systems at KIET.
                             </p>
                         </motion.div>
 
@@ -202,26 +218,21 @@ export default function Hero({ ready = true, skipAnimation = false }: { ready?: 
 
                         {/* 4. PRIMARY ACTIONS AREA */}
                         <motion.div
-                            variants={fadeUpVariants}
-                            initial="hidden"
-                            animate={showUI ? "visible" : "hidden"}
-                            custom={1}
+                            initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                            animate={showUI ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+                            transition={{ duration: 0.45, delay: shouldReduceMotion ? 0 : 0.12, ease: [0.25, 0.46, 0.45, 0.94] }}
                             className="mb-6"
                         >
-                            <span className="block text-[10px] font-mono font-bold tracking-[0.2em] text-[#4DBC1B]/70 uppercase mb-3">
-                                // COMMAND ACTIONS
-                            </span>
-
                             <div className="flex flex-col sm:flex-row gap-3">
                                 <button
                                     onClick={() => scrollTo("#riva", { offset: -80 })}
-                                    className="px-7 py-2.5 text-xs sm:text-sm font-bold text-black bg-[#4DBC1B] rounded-md hover:bg-[#5dd420] hover:shadow-[0_0_25px_rgba(77,188,27,0.4)] transition-all duration-300 hover:scale-[1.02] tracking-wider uppercase"
+                                    className="px-7 py-2.5 text-xs sm:text-sm font-bold text-black bg-[#4DBC1B] rounded-md hover:bg-[#5dd420] hover:shadow-[0_0_25px_rgba(77,188,27,0.4)] transition-all duration-300 tracking-wider uppercase"
                                 >
                                     Explore Riva
                                 </button>
                                 <button
                                     onClick={() => scrollTo("#projects", { offset: -80 })}
-                                    className="px-7 py-2.5 text-xs sm:text-sm font-bold text-[#4DBC1B] border border-[#4DBC1B]/60 rounded-md hover:bg-[#4DBC1B]/10 hover:border-[#4DBC1B] hover:shadow-[0_0_20px_rgba(77,188,27,0.25)] transition-all duration-300 hover:scale-[1.02] tracking-wider uppercase"
+                                    className="px-7 py-2.5 text-xs sm:text-sm font-bold text-[#4DBC1B] border border-[#4DBC1B]/60 rounded-md hover:bg-[#4DBC1B]/10 hover:border-[#4DBC1B] hover:shadow-[0_0_20px_rgba(77,188,27,0.25)] transition-all duration-300 tracking-wider uppercase"
                                 >
                                     Other Projects
                                 </button>
@@ -233,15 +244,10 @@ export default function Hero({ ready = true, skipAnimation = false }: { ready?: 
 
                         {/* 5. SYSTEM METRICS PANELS */}
                         <motion.div
-                            variants={fadeUpVariants}
-                            initial="hidden"
-                            animate={showUI ? "visible" : "hidden"}
-                            custom={2}
+                            initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                            animate={showUI ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+                            transition={{ duration: 0.45, delay: shouldReduceMotion ? 0 : 0.24, ease: [0.25, 0.46, 0.45, 0.94] }}
                         >
-                            <span className="block text-[10px] font-mono font-bold tracking-[0.2em] text-[#4DBC1B]/70 uppercase mb-3">
-                                // CLUSTER METRICS
-                            </span>
-
                             <div className="grid grid-cols-3 gap-3">
                                 {[
                                     { value: "50+", label: "GPU NODES" },
@@ -265,39 +271,34 @@ export default function Hero({ ready = true, skipAnimation = false }: { ready?: 
                         </motion.div>
 
                     </div>
-                </div>
+                </motion.div>
 
-                {/* ─── RIGHT: Three.js Scene (UNTOUCHED) ────────────────────────────── */}
+                {/* ─── RIGHT: Three.js Scene (enters after left panel, parallax depth) ── */}
                 <motion.div
-                    variants={fadeUpVariants}
-                    initial="hidden"
-                    animate={showUI ? "visible" : "hidden"}
-                    custom={1}
-                    className="w-full lg:w-1/2 h-[50vh] sm:h-[55vh] lg:h-screen relative"
+                    initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.97 }}
+                    animate={showUI ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.97 }}
+                    style={shouldReduceMotion ? undefined : { y: rightY }}
+                    transition={{ duration: 0.6, delay: shouldReduceMotion ? 0 : 0.38, ease: [0.25, 0.46, 0.45, 0.94] }}
+                    className="w-full lg:w-1/2 h-[50vh] sm:h-[55vh] lg:h-screen relative bg-black/0"
                 >
                     <HeroScene />
                 </motion.div>
             </motion.div>
 
             {/* ─── Scroll indicator ──────────────────────────────────────── */}
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={showUI ? { opacity: 1 } : {}}
-                transition={{ duration: 1, delay: 0.8 }}
-                className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10"
-            >
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10">
                 <div className="flex flex-col items-center gap-2">
                     <span className="text-xs text-gray-500 tracking-widest uppercase">Scroll</span>
                     <svg width="20" height="30" viewBox="0 0 20 30" fill="none" className="text-gray-500">
                         <rect x="1" y="1" width="18" height="28" rx="9" stroke="currentColor" strokeWidth="1.5" />
                         <motion.circle
                             cx="10" cy="10" r="3" fill="#4DBC1B"
-                            animate={{ y: [0, 10, 0] }}
+                            animate={shouldReduceMotion ? undefined : { y: [0, 10, 0] }}
                             transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
                         />
                     </svg>
                 </div>
-            </motion.div>
+            </div>
         </section>
     );
 }

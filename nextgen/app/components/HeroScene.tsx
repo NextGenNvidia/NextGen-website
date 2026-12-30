@@ -28,6 +28,7 @@ function LEDRow({
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const baseColor = useMemo(() => new THREE.Color(GREEN), []);
   const dimColor = useMemo(() => new THREE.Color(GREEN_DIM).multiplyScalar(0.3), []);
+  const tempColor = useMemo(() => new THREE.Color(), []);
 
   useEffect(() => {
     if (!meshesRef.current) return;
@@ -50,8 +51,8 @@ function LEDRow({
       // Staggered wave pulse per LED
       const phase = t * 1.5 + i * 0.6 + rowIndex * 2.1;
       const intensity = 0.3 + 0.7 * Math.max(0, Math.sin(phase));
-      const color = dimColor.clone().lerp(baseColor, intensity);
-      meshesRef.current.setColorAt(i, color);
+      tempColor.copy(dimColor).lerp(baseColor, intensity);
+      meshesRef.current.setColorAt(i, tempColor);
     }
     if (meshesRef.current.instanceColor) {
       meshesRef.current.instanceColor.needsUpdate = true;
@@ -270,27 +271,26 @@ function DataStreams() {
     });
   });
 
+  const lineObjects = useMemo(() => {
+    return streamData.map((stream) => {
+      const curve = new THREE.CatmullRomCurve3(stream.points);
+      const curvePoints = curve.getPoints(40);
+      const geometry = new THREE.BufferGeometry().setFromPoints(curvePoints);
+      const material = new THREE.LineBasicMaterial({
+        color: GREEN,
+        transparent: true,
+        opacity: 0.2,
+        blending: THREE.AdditiveBlending,
+      });
+      return new THREE.Line(geometry, material);
+    });
+  }, [streamData]);
+
   return (
     <group ref={linesRef}>
-      {streamData.map((stream, i) => {
-        const curve = new THREE.CatmullRomCurve3(stream.points);
-        const curvePoints = curve.getPoints(40);
-        const geometry = new THREE.BufferGeometry().setFromPoints(curvePoints);
-        return (
-          <primitive
-            key={i}
-            object={new THREE.Line(
-              geometry,
-              new THREE.LineBasicMaterial({
-                color: GREEN,
-                transparent: true,
-                opacity: 0.2,
-                blending: THREE.AdditiveBlending,
-              })
-            )}
-          />
-        );
-      })}
+      {lineObjects.map((lineObj, i) => (
+        <primitive key={i} object={lineObj} />
+      ))}
     </group>
   );
 }
@@ -322,29 +322,6 @@ function CameraRig() {
   });
 
   return null;
-}
-
-// ─── Ground Glow ────────────────────────────────────────────────────────────
-function GroundGlow() {
-  const meshRef = useRef<THREE.Mesh>(null);
-
-  useFrame(({ clock }) => {
-    if (!meshRef.current) return;
-    const mat = meshRef.current.material as THREE.MeshBasicMaterial;
-    mat.opacity = 0.12 + 0.05 * Math.sin(clock.getElapsedTime() * 0.8);
-  });
-
-  return (
-    <mesh ref={meshRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.25, 0]}>
-      <planeGeometry args={[6, 6]} />
-      <meshBasicMaterial
-        color={GREEN}
-        transparent
-        opacity={0.15}
-        blending={THREE.AdditiveBlending}
-      />
-    </mesh>
-  );
 }
 
 // ─── Floating Holographic Cube ─────────────────────────────────────────────
@@ -482,12 +459,15 @@ export default function HeroScene() {
   const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio, 1.5) : 1;
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+    <div style={{ width: '100%', height: '100%', position: 'relative', background: 'transparent' }}>
       <Canvas
         camera={{ position: [3.8, 1.2, 3.8], fov: 52, near: 0.1, far: 50 }}
         dpr={dpr as any}
         gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
-        style={{ background: 'transparent' }}
+        onCreated={({ gl }) => {
+          gl.setClearColor(0x000000, 0);
+        }}
+        style={{ background: 'transparent', display: 'block' }}
       >
         <SceneContent isMobile={isMobile} />
       </Canvas>

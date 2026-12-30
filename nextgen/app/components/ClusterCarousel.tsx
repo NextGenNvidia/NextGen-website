@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, useMotionValue, useSpring, animate, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, X, Github, ExternalLink, User, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Github, ExternalLink, User } from "lucide-react";
 
 // ─── Project Data Interface ──────────────────────────────────────────────────
 interface Project {
@@ -51,7 +51,7 @@ const projects: Project[] = [
     {
         title: "JanMitr",
         description: "Crowdsourced civic issue reporting and resolution system connecting citizens with local governance.",
-        longDescription: "A smart city civic engagement platform employing image geolocation, automatic department routing, and real-time SLA trackers to escalate municipal complaints seamlessly.",
+        longDescription: "A smart city civic engagement platform employing image geolocation, automatic department routing, and real-time SLA trackers to route and resolve municipal complaints.",
         tag: "GovTech & Community",
         author: "CivicTech Innovators",
         github: "https://github.com/nextgen-supercomputing/janmitr",
@@ -66,7 +66,7 @@ const projects: Project[] = [
     },
     {
         title: "HerbCollectors",
-        description: "A blockchain-based system for botanical traceability of Ayurvedic herbs — from farmer to final formulation label.",
+        description: "A blockchain-based system for botanical traceability of Ayurvedic herbs, from farmer to final formulation label.",
         longDescription: "A decentralized hyperledger ledger verifying herb authenticity, geographic origin, ethical harvesting certifications, and supply chain custody from forest foragers to pharmacies.",
         tag: "Blockchain & Health",
         author: "Web3 Research Lab",
@@ -74,7 +74,7 @@ const projects: Project[] = [
     },
     {
         title: "Nivaran",
-        description: "Crowdsourced civic issue reporting and resolution system empowering communities to solve local problems.",
+        description: "Crowdsourced civic issue reporting and resolution system helping communities track and solve local problems.",
         longDescription: "Decentralized community moderation engine that allows neighborhood collectives to pool resources, track civic petitions, and verify completed infrastructure repairs.",
         tag: "GovTech & Community",
         author: "Nivaran Core Team",
@@ -103,20 +103,20 @@ function CarouselCard({
     const anglePerCard = 360 / total;
     const cardAngle = anglePerCard * index + rotation;
 
-    let normalizedAngle = ((cardAngle % 360) + 540) % 360 - 180;
+    const normalizedAngle = ((cardAngle % 360) + 540) % 360 - 180;
     const absAngle = Math.abs(normalizedAngle);
 
-    const radius = 420;
+    // Wide arc radius + z-depth so adjacent cards never overlap the center card,
+    // and back-facing cards (>95°) fade out cleanly instead of stacking behind.
+    const radius = 560;
     const x = Math.sin((normalizedAngle * Math.PI) / 180) * radius;
     const z = Math.cos((normalizedAngle * Math.PI) / 180) * radius - radius;
 
     const isActive = index === activeIndex;
-    const scale = isActive ? 1.08 : Math.max(0.6, 1 - absAngle / 300);
-    const opacity = Math.max(0.15, 1 - absAngle / 200);
-    const blur = isActive ? 0 : Math.min(2, absAngle / 120);
+    const isVisible = absAngle <= 95;
+    const scale = isActive ? 1.05 : Math.max(0.72, 1 - absAngle / 260);
+    const opacity = !isVisible ? 0 : isActive ? 1 : Math.max(0.25, 1 - absAngle / 130);
     const zIndex = Math.round(1000 - absAngle);
-
-    const floatOffset = reducedMotion ? 0 : undefined;
 
     return (
         <motion.div
@@ -126,54 +126,33 @@ function CarouselCard({
                 width: "clamp(280px, 80vw, 360px)",
                 zIndex,
                 transformStyle: "preserve-3d",
+                pointerEvents: isVisible ? "auto" : "none",
             }}
             animate={{
-                x: x - 180,
-                y: floatOffset,
+                x,
+                z,
                 scale,
                 opacity,
-                rotateY: normalizedAngle * 0.3,
+                rotateY: reducedMotion ? 0 : normalizedAngle * 0.25,
             }}
             transition={{
                 type: "spring",
-                stiffness: 120,
-                damping: 25,
+                stiffness: 140,
+                damping: 26,
                 mass: 0.8,
             }}
         >
-            <motion.div
-                animate={!reducedMotion && isActive ? { y: [0, -6, 0] } : {}}
-                transition={
-                    !reducedMotion && isActive
-                        ? { duration: 3.5, repeat: Infinity, ease: "easeInOut" }
-                        : {}
-                }
-            >
+            <div className="-translate-x-1/2">
                 <div
-                    className={`relative rounded-2xl overflow-hidden backdrop-blur-md transition-all duration-500 hover:scale-[1.02] ${
+                    className={`relative rounded-2xl overflow-hidden transition-all duration-500 hover:scale-[1.02] ${
                         isActive
-                            ? "bg-[#0d0d0d]/90 border border-[#4DBC1B]/50 shadow-[0_0_60px_rgba(77,188,27,0.15),0_8px_32px_rgba(0,0,0,0.8)] hover:border-[#4DBC1B]"
-                            : "bg-[#0a0a0a]/70 border border-white/5 shadow-[0_4px_24px_rgba(0,0,0,0.6)] hover:border-[#4DBC1B]/40"
+                            ? "bg-[#0d0d0d]/95 border border-[#4DBC1B]/50 shadow-[0_0_50px_rgba(77,188,27,0.15),0_8px_32px_rgba(0,0,0,0.8)] hover:border-[#4DBC1B]"
+                            : "bg-[#0a0a0a]/85 border border-white/5 shadow-[0_4px_24px_rgba(0,0,0,0.6)] hover:border-[#4DBC1B]/40"
                     }`}
                     style={{
-                        filter: blur > 0 ? `blur(${blur}px)` : undefined,
                         minHeight: "280px",
                     }}
                 >
-                    {/* Active glow pulse */}
-                    {isActive && !reducedMotion && (
-                        <motion.div
-                            className="absolute inset-0 rounded-2xl pointer-events-none"
-                            animate={{
-                                boxShadow: [
-                                    "inset 0 0 30px rgba(77,188,27,0.05)",
-                                    "inset 0 0 50px rgba(77,188,27,0.1)",
-                                    "inset 0 0 30px rgba(77,188,27,0.05)",
-                                ],
-                            }}
-                            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                        />
-                    )}
 
                     {/* Gradient border overlay */}
                     {isActive && (
@@ -235,7 +214,7 @@ function CarouselCard({
                         />
                     </div>
                 </div>
-            </motion.div>
+            </div>
         </motion.div>
     );
 }
@@ -517,7 +496,6 @@ export default function ProjectsSection() {
                             {/* Modal Header */}
                             <div className="flex flex-wrap items-center gap-3 mb-4">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-widest uppercase rounded-full px-3.5 py-1 text-[#4DBC1B] border border-[#4DBC1B]/40 bg-[#4DBC1B]/10">
-                                    <Sparkles className="w-3.5 h-3.5" />
                                     {selectedProject.tag}
                                 </span>
                             </div>

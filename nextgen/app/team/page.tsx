@@ -316,12 +316,12 @@ export default function TeamPage() {
                     <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[#4DBC1B]/50"></div>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-8 justify-items-center">
+                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-6">
                     {coreTeam.map((member, index) => (
                         <TeamMemberCard
                             key={index}
                             {...member}
-                            delay={index * 0.1}
+                            delay={index * 0.04}
                         />
                     ))}
                 </div>

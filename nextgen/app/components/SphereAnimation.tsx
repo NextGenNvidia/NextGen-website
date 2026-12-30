@@ -1,24 +1,9 @@
 'use client';
 
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 import * as THREE from 'three';
-import { Canvas, useFrame, useThree, extend } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Plane } from '@react-three/drei';
-import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, FXAAShader } from 'three-stdlib';
-
-// -----------------------------------------------------------------------------
-// 1. SETUP & EXTENSIONS
-// -----------------------------------------------------------------------------
-extend({ EffectComposer, RenderPass, ShaderPass, UnrealBloomPass });
-
-// Types for TypeScript (prevents red lines)
-// Types for TypeScript (prevents red lines)
-declare module '@react-three/fiber' {
-  // unrealBloomPass is not in the default types
-  interface ThreeElements {
-    unrealBloomPass: any;
-  }
-}
 
 // -----------------------------------------------------------------------------
 // 2. SHADER CODE (Exact Copy)
@@ -274,50 +259,7 @@ const ScreenPlane = ({ maxSteps }: { maxSteps: number }) => {
 };
 
 // -----------------------------------------------------------------------------
-// 4. EFFECTS COMPONENT (Post-Processing)
-// -----------------------------------------------------------------------------
-
-const Effects = () => {
-  const composer = useRef<EffectComposer>(null);
-  const { gl, scene, camera, size } = useThree();
-
-  useEffect(() => {
-    if (composer.current) {
-      composer.current.setSize(size.width, size.height);
-    }
-  }, [size]);
-
-  useFrame(() => {
-    if (composer.current) {
-      composer.current.render();
-    }
-  }, 1);
-
-  const resolution = useMemo(() => new THREE.Vector2(size.width, size.height), [size]);
-
-  const focusShader = useMemo(() => ({
-    uniforms: {
-      tDiffuse: { value: null },
-      u_focus: { value: -0.05 },
-      u_blur: { value: 1.0 },
-      u_samples: { value: 20 },
-    },
-    vertexShader: focusVertexShader,
-    fragmentShader: focusFragmentShader,
-  }), []);
-
-  return (
-    <effectComposer ref={composer} args={[gl]}>
-      <renderPass attach="passes" args={[scene, camera]} />
-      <shaderPass attach="passes" args={[FXAAShader]} uniforms-resolution-value={[1 / size.width, 1 / size.height]} />
-      <unrealBloomPass attach="passes" args={[resolution, 2.0, 0.5, 0.6]} />
-      <shaderPass attach="passes" args={[focusShader]} />
-    </effectComposer>
-  );
-};
-
-// -----------------------------------------------------------------------------
-// 5. CAMERA RIG (Keeps the scene aspect ratio correct)
+// 4. CAMERA RIG (Keeps the scene aspect ratio correct)
 // -----------------------------------------------------------------------------
 const CameraRig = () => {
   const { camera } = useThree();
@@ -338,10 +280,20 @@ const CameraRig = () => {
 // 6. MAIN EXPORT
 // -----------------------------------------------------------------------------
 export default function SphereAnimation() {
-  // TOGGLE THIS TO TRUE TO ENABLE BLUR/GLOW EFFECTS
-  const ENABLE_EFFECTS = false;
+  const [isMobile, setIsMobile] = useState(false);
+  const [inView, setInView] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  const [isMobile, setIsMobile] = React.useState(false);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
@@ -363,23 +315,19 @@ export default function SphereAnimation() {
   }, []);
 
   const maxSteps = isMobile ? 64 : 128;
-  // Cap DPR at 1.5 — prevents Retina/MacBook from rendering 4x pixels through the raymarcher
   const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 1.5);
 
   return (
-    // IMPORTANT: style height must be set for Canvas to appear
-    <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+    <div ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative' }}>
       <Canvas
+        frameloop={inView ? 'always' : 'never'}
         orthographic
         camera={{ zoom: 1, position: [0, 0, 10], near: -10, far: 10 }}
-        dpr={dpr as any} // Cast to any to avoid strict type issues with number | [min, max]
+        dpr={dpr as any}
         gl={{ alpha: true }}
       >
-        {/* Transparent background to blend with section */}
-        {/* <color attach="background" args={['#000000']} /> */}
         <CameraRig />
         <ScreenPlane maxSteps={maxSteps} />
-        {ENABLE_EFFECTS && <Effects />}
       </Canvas>
     </div>
   );

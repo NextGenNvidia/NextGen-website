@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { ChevronUp } from "lucide-react";
 import { useScrollContext } from "../components/SmoothScrollProvider";
+import type { StaticImageData } from "next/image";
 import AIArena from "./Assets/AIArena.png";
 import AISummit from "./Assets/AISummit.png";
 import NextGenInauguration from "./Assets/NextGenInauguration.png";
@@ -18,12 +19,23 @@ interface EventItem {
     time: string;
     location: string;
     description: string;
-    image: string;
+    image: StaticImageData;
     status: "upcoming" | "past";
     registrationLink?: string;
 }
 
-const upcomingEvents: EventItem[] = [];
+const upcomingEvents: EventItem[] = [
+    {
+        title: "AI Arena Hackathon 2027",
+        date: "Coming Soon (2027)",
+        time: "TBA",
+        location: "KIET Campus (TBA)",
+        description: "The next edition of our 24-hour National Level Machine Learning Hackathon. Details, tracks, and schedule will be updated soon.",
+        image: AIArena,
+        status: "upcoming",
+        registrationLink: "https://hackathon.nextgen-supercomputing.in/"
+    },
+];
 
 const pastEvents: EventItem[] = [
     {
@@ -32,8 +44,7 @@ const pastEvents: EventItem[] = [
         time: "11:00 AM - 11:00 AM",
         location: "Central Library",
         description: "The AI Arena: Gotham Edition is a 24-hour National Level Machine Learning Hackathon followed by an exclusive AI Summit featuring industry leaders and innovators.",
-        // image: "https://images.unsplash.com/photo-1504384308090-c54be3852f33?auto=format&fit=crop&q=80&w=600",
-        image: AIArena.src,
+        image: AIArena,
         status: "past",
         registrationLink: "https://hackathon.nextgen-supercomputing.in/"
     },
@@ -43,22 +54,19 @@ const pastEvents: EventItem[] = [
         time: "11:00 AM - 5:00 PM",
         location: "Auditorium",
         description: "AI Summit 2026 explored Responsible AI and digital transformation. Through expert panels and power talks, the event fostered industry-academia connections and prepared attendees for an AI-driven future.",
-        // image: "https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?auto=format&fit=crop&q=80&w=600",
-        image: AISummit.src,
+        image: AISummit,
         status: "past",
-        // Replace with your actual AI Summit website link:
-        registrationLink: "https://aisummit2026.com" 
+        registrationLink: "https://aisummit.kiet.edu/"
     },
     {
         title: "NextGen Supercomputing Inauguration",
         date: "November 6, 2025",
         time: "11:00 AM ",
         location: "NextGen Supercomputing Lab",
-        description: "The 𝐃𝐞𝐩𝐚𝐫𝐭𝐦𝐞𝐧𝐭 𝐨𝐟 𝐂𝐒𝐄 (𝐀𝐈 & 𝐀𝐈𝐌𝐋) proudly launched the 𝐍𝐞𝐱𝐭𝐆𝐞𝐧 𝐒𝐮𝐩𝐞𝐫𝐜𝐨𝐦𝐩𝐮𝐭𝐢𝐧𝐠 𝐂𝐥𝐮𝐛 on 𝟔𝐭𝐡 𝐍𝐨𝐯𝐞𝐦𝐛𝐞𝐫 𝟐𝟎𝟐𝟓, driven by the motto “𝐁𝐮𝐢𝐥𝐝𝐢𝐧𝐠 𝐏𝐫𝐨𝐝𝐮𝐜𝐭𝐢𝐨𝐧 𝐁𝐫𝐚𝐢𝐧𝐬”. Powered by the 𝐍𝐕𝐈𝐃𝐈𝐀 𝐃𝐆𝐗 𝐀𝟏𝟎𝟎 𝐒𝐮𝐩𝐞𝐫𝐜𝐨𝐦𝐩𝐮𝐭𝐞𝐫, one of the most advanced AI systems in academia, the club will fuel cutting-edge research in AI, ML, Generative AI, and High-Performance Computing.",
-        // image: "https://images.unsplash.com/photo-1504384308090-c54be3852f33?auto=format&fit=crop&q=80&w=600",
-        image: NextGenInauguration.src,
+        description: "The Department of CSE (AI & AIML) launched the NextGen Supercomputing Club on 6th November 2025 with the motto \"Building Production Brains\". Powered by the NVIDIA DGX A100 Supercomputer, the club supports student research in AI, ML, Generative AI, and High-Performance Computing.",
+        image: NextGenInauguration,
         status: "past",
-        registrationLink: "https://www.linkedin.com/posts/kiet-deemed-to-be-university_kiet-nextgensupercomputingclub-generativeai-activity-7392887757292896256-vvW2?utm_source=share&utm_medium=member_desktop&rcm=ACoAAF45N74BG7Wta5OrNwAt7QaKqgnqpgm-hSI"
+        registrationLink: "https://lnkd.in/p/g9vUaWiP"
     },
 ];
 
@@ -109,18 +117,11 @@ export default function EventsPage() {
                 {upcomingEvents.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                         {upcomingEvents.map((event, index) => (
-                            <a
+                            <EventCard
                                 key={index}
-                                href={event.registrationLink || "#"}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="block h-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4DBC1B] rounded-2xl"
-                            >
-                                <EventCard
-                                    {...event}
-                                    delay={index * 0.1}
-                                />
-                            </a>
+                                {...event}
+                                delay={index * 0.1}
+                            />
                         ))}
                     </div>
                 ) : (

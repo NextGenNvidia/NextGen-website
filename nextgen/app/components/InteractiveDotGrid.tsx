@@ -31,6 +31,7 @@ export default function InteractiveDotGrid({ startAnimation = false }: { startAn
     const rectRef = useRef<DOMRect | null>(null);
     const isMobileRef = useRef(false);
     const lastFrameRef = useRef(0);
+    const isVisibleRef = useRef(true);
 
     const buildParticles = useCallback(() => {
         const { w, h } = sizeRef.current;
@@ -57,6 +58,17 @@ export default function InteractiveDotGrid({ startAnimation = false }: { startAn
         if (!canvas) return;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
+
+        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (prefersReducedMotion) return;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                isVisibleRef.current = entry.isIntersecting;
+            },
+            { threshold: 0.01 }
+        );
+        observer.observe(canvas);
 
         isMobileRef.current = window.innerWidth < 768;
 
@@ -108,13 +120,7 @@ export default function InteractiveDotGrid({ startAnimation = false }: { startAn
 
             const { w, h } = sizeRef.current;
             const centerX = w / 2;
-            if (!startAnimation) {
-                // Stop the loop if animation is paused
-                // But wait... if we return here, the loop stops? 
-                // No, we need to check this *before* requesting next frame or inside the effect dependency
-                // Actually, let's just render nothing and not clear if we want to be super efficient, 
-                // but we need to clear if we were previously drawing.
-                // For now, let's just make it efficient:
+            if (!startAnimation || !isVisibleRef.current) {
                 return;
             }
 
@@ -218,6 +224,7 @@ export default function InteractiveDotGrid({ startAnimation = false }: { startAn
 
         return () => {
             cancelAnimationFrame(animFrameRef.current);
+            observer.disconnect();
             clearTimeout(resizeTimeout);
             window.removeEventListener("resize", onResize);
             window.removeEventListener("scroll", onScroll);

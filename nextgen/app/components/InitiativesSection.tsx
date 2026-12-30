@@ -3,14 +3,13 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useScrollContext } from "../components/SmoothScrollProvider";
 
 const initiatives = [
     {
         id: "01",
         title: "Innovation",
-        description: "Pushing the boundaries of AI with student-led research in computer vision, NLP, and generative models.",
+        description: "Student-led research in computer vision, NLP, and generative models trained on local GPU clusters.",
         href: "#projects",
         linkText: "Explore Projects",
         align: "right"
@@ -18,7 +17,7 @@ const initiatives = [
     {
         id: "02",
         title: "Collaboration",
-        description: "Open-sourcing our tools to build a global community of developers and researchers working together.",
+        description: "Open-sourcing our tools and models so developers and researchers can build together.",
         href: "/contact",
         linkText: "Get in Touch",
         align: "left"
@@ -26,7 +25,7 @@ const initiatives = [
     {
         id: "03",
         title: "Education",
-        description: "Empowering the next generation through hands-on workshops, hackathons, and mentorship programs.",
+        description: "Hands-on workshops, hackathons, and mentorship programs for students learning AI and HPC.",
         href: "/events",
         linkText: "View Events & Workshops",
         align: "right"
@@ -34,27 +33,16 @@ const initiatives = [
 ];
 
 export default function WorkingOnSection() {
-    const router = useRouter();
     const { scrollTo } = useScrollContext();
 
-    const handleInitiativeClick = (e: React.MouseEvent<HTMLElement>, href: string) => {
-        e.preventDefault(); // Prevents default jump
-
-        if (href.startsWith("#")) {
-            // 1. For Innovation (#projects) -> Smooth scroll on the same page
-            const targetEl = document.querySelector(href);
-            if (targetEl && scrollTo) {
-                scrollTo(targetEl, { duration: 1.2 });
-            } else if (targetEl) {
-                targetEl.scrollIntoView({ behavior: "smooth" });
-            }
-        } else {
-            // 2. For Education (/events) and Collaboration (/contact) -> Navigate & open at the TOP
-            if (scrollTo) {
-                scrollTo(0, { immediate: true });
-            }
-            window.scrollTo(0, 0);
-            router.push(href);
+    const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+        if (!href.startsWith("#")) return;
+        e.preventDefault();
+        const targetEl = document.querySelector<HTMLElement>(href);
+        if (targetEl && scrollTo) {
+            scrollTo(targetEl, { duration: 1.2 });
+        } else if (targetEl) {
+            targetEl.scrollIntoView({ behavior: "smooth" });
         }
     };
 
@@ -106,8 +94,9 @@ export default function WorkingOnSection() {
                                 viewport={{ once: true }}
                                 className="flex-1 relative z-10 w-full md:w-auto"
                             >
-                                <div
-                                    onClick={(e) => handleInitiativeClick(e, item.href)}
+                                <Link
+                                    href={item.href}
+                                    onClick={(e) => handleAnchorClick(e, item.href)}
                                     className="block group focus:outline-none cursor-pointer"
                                 >
                                     <div
@@ -141,7 +130,7 @@ export default function WorkingOnSection() {
                                             {item.linkText} &rarr;
                                         </span>
                                     </div>
-                                </div>
+                                </Link>
                             </motion.div>
                         </div>
                     ))}

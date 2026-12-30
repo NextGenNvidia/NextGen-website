@@ -36,7 +36,7 @@ export default function AchievementCard({ member, index }: AchievementCardProps)
       viewport={{ once: true, margin: "-80px" }}
       className="w-full max-w-[1400px] mx-auto"
     >
-      <div className="group relative overflow-hidden rounded-2xl border border-[#4DBC1B]/20 bg-white/[0.02] backdrop-blur-xl hover:border-[#4DBC1B]/40 hover:shadow-[0_0_40px_rgba(77,188,27,0.15)] transition-all duration-500 hover:-translate-y-1">
+      <div className="group relative overflow-hidden rounded-2xl border border-[#4DBC1B]/20 bg-white/[0.02] backdrop-blur-sm hover:border-[#4DBC1B]/40 hover:shadow-[0_0_40px_rgba(77,188,27,0.15)] transition-all duration-500 hover:-translate-y-1">
         {/* Subtle grid texture */}
         <div
           className="absolute inset-0 opacity-[0.02] pointer-events-none"
@@ -54,7 +54,7 @@ export default function AchievementCard({ member, index }: AchievementCardProps)
           {/* Left: Neural Network Visualization */}
           <div className="p-6 md:p-8 lg:p-10 border-b lg:border-b-0 lg:border-r border-[#4DBC1B]/10">
             <div className="flex items-center gap-2 mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4DBC1B] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4DBC1B]" />
               <span className="text-[9px] font-mono font-bold tracking-[0.2em] text-[#4DBC1B]/70 uppercase">
                 Neural Inference Graph
               </span>
@@ -70,7 +70,7 @@ export default function AchievementCard({ member, index }: AchievementCardProps)
           {/* Right: Member Profile */}
           <div className="p-6 md:p-8 lg:p-10">
             <div className="flex items-center gap-2 mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4DBC1B] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4DBC1B]" />
               <span className="text-[9px] font-mono font-bold tracking-[0.2em] text-[#4DBC1B]/70 uppercase">
                 Member Profile
               </span>

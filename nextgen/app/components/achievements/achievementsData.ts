@@ -32,7 +32,7 @@ export const achievementsData: MemberAchievement[] = [
     name: "PRATEEK RAI",
     role: "Technical Head",
     description:
-      "Full-stack engineer and open-source contributor driving innovation at the intersection of AI systems and high-performance computing. Building production-grade infrastructure for the next generation of researchers.",
+      "Full-stack engineer and open-source contributor working across AI systems and high-performance computing, building production infrastructure for student researchers.",
     skills: ["React", "TypeScript", "Python", "CUDA", "PyTorch", "Next.js", "Docker", "Linux"],
     socials: {
       github: "https://github.com/Prat260104",
@@ -61,7 +61,7 @@ export const achievementsData: MemberAchievement[] = [
     name: "VINAYAK RASTOGI",
     role: "Technical Head",
     description:
-      "AI/ML architect specializing in deep learning and neural network research. Passionate about building intelligent systems that solve real-world challenges at scale.",
+      "AI/ML architect specializing in deep learning and neural network research, focused on building reliable systems for real-world workloads.",
     skills: ["Python", "TensorFlow", "PyTorch", "Computer Vision", "NLP", "C++", "CUDA"],
     socials: {
       github: "https://github.com/VinVorteX",
@@ -115,7 +115,7 @@ export const achievementsData: MemberAchievement[] = [
     name: "SHREYA JAIN",
     role: "President",
     description:
-      "Visionary leader steering NextGen Supercomputing's mission. Bridging the gap between academic research and real-world impact through strategic partnerships and community building.",
+      "Club President leading NextGen Supercomputing's operations, connecting academic research with practical engineering through partnerships and student programs.",
     skills: ["Project Management", "Public Speaking", "Python", "Data Science", "Strategy"],
     socials: {
       github: "https://github.com/Shreya7078",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback, memo } from "react";
+import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -10,7 +10,7 @@ import {
   Github,
   Instagram,
   MapPin,
-  Sparkles,
+  Award,
   Users,
   Code2,
   Building2,
@@ -41,8 +41,8 @@ const networkNodes: NetworkNode[] = [
     id: "email",
     label: "Email",
     category: "social",
-    x: 20,
-    y: 35,
+    x: 18,
+    y: 34,
     size: 22,
     icon: Mail,
     value: "dgxcoe@kiet.edu",
@@ -54,9 +54,9 @@ const networkNodes: NetworkNode[] = [
     id: "github",
     label: "GitHub",
     category: "social",
-    x: 38,
-    y: 20,
-    size: 24,
+    x: 34,
+    y: 18,
+    size: 22,
     icon: Github,
     value: "nextgen-supercomputing",
     href: "https://github.com",
@@ -68,8 +68,8 @@ const networkNodes: NetworkNode[] = [
     label: "Instagram",
     category: "social",
     x: 50,
-    y: 45,
-    size: 26,
+    y: 36,
+    size: 22,
     icon: Instagram,
     value: "@nextgen.kiet",
     href: "https://www.instagram.com/nextgen.kiet/",
@@ -80,9 +80,9 @@ const networkNodes: NetworkNode[] = [
     id: "linkedin",
     label: "LinkedIn",
     category: "social",
-    x: 62,
-    y: 25,
-    size: 24,
+    x: 66,
+    y: 18,
+    size: 22,
     icon: Linkedin,
     value: "NextGen SuperComputing",
     href: "https://www.linkedin.com/company/nextgen-supercomputing/",
@@ -93,9 +93,9 @@ const networkNodes: NetworkNode[] = [
     id: "research",
     label: "Research Collaboration",
     category: "research",
-    x: 28,
-    y: 65,
-    size: 28,
+    x: 18,
+    y: 62,
+    size: 22,
     icon: Cpu,
     value: "AI & HPC Labs",
     href: "mailto:dgxcoe@kiet.edu?subject=Research%20Collaboration",
@@ -106,9 +106,9 @@ const networkNodes: NetworkNode[] = [
     id: "partnerships",
     label: "Industry Partnerships",
     category: "collaboration",
-    x: 75,
-    y: 40,
-    size: 26,
+    x: 78,
+    y: 36,
+    size: 22,
     icon: Building2,
     value: "Sponsorship & Tech Access",
     href: "mailto:dgxcoe@kiet.edu?subject=Industry%20Partnership",
@@ -119,9 +119,9 @@ const networkNodes: NetworkNode[] = [
     id: "workshops",
     label: "Workshops & Training",
     category: "community",
-    x: 42,
-    y: 75,
-    size: 24,
+    x: 34,
+    y: 56,
+    size: 22,
     icon: GraduationCap,
     value: "Hands-on GPU Labs",
     href: "mailto:dgxcoe@kiet.edu?subject=Workshop%20Inquiry",
@@ -132,9 +132,9 @@ const networkNodes: NetworkNode[] = [
     id: "opensource",
     label: "Open Source",
     category: "collaboration",
-    x: 15,
-    y: 18,
-    size: 20,
+    x: 14,
+    y: 16,
+    size: 22,
     icon: Code2,
     value: "Public Repositories",
     href: "https://github.com",
@@ -145,8 +145,8 @@ const networkNodes: NetworkNode[] = [
     id: "community",
     label: "Community",
     category: "community",
-    x: 60,
-    y: 72,
+    x: 48,
+    y: 64,
     size: 22,
     icon: Users,
     value: "Student Innovators",
@@ -158,10 +158,10 @@ const networkNodes: NetworkNode[] = [
     id: "sponsorship",
     label: "Sponsorship",
     category: "collaboration",
-    x: 82,
-    y: 65,
+    x: 86,
+    y: 52,
     size: 22,
-    icon: Sparkles,
+    icon: Award,
     value: "Grant & Compute Sponsors",
     href: "mailto:dgxcoe@kiet.edu?subject=Sponsorship",
     description: "Sponsor hardware clusters and hackathon prize pools.",
@@ -171,9 +171,9 @@ const networkNodes: NetworkNode[] = [
     id: "location",
     label: "Location",
     category: "social",
-    x: 85,
-    y: 20,
-    size: 20,
+    x: 86,
+    y: 16,
+    size: 22,
     icon: MapPin,
     value: "KIET Deemed to be University, Ghaziabad",
     href: "#",
@@ -227,7 +227,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <Navbar ready={true} />
+      <Navbar />
       <main className="bg-black text-white min-h-screen relative overflow-hidden select-none">
 
         {/* --- Background Sci-Fi Tech Mesh & Particles --- */}
@@ -244,7 +244,7 @@ export default function ContactPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black" />
         </div>
 
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-[#4DBC1B]/8 rounded-full blur-[180px] pointer-events-none z-0" />
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-[#4DBC1B]/8 rounded-full blur-[120px] pointer-events-none z-0" />
 
         {/* --- HERO HEADER SECTION --- */}
         <section className="relative z-10 pt-32 pb-12 px-4 text-center max-w-4xl mx-auto">
@@ -254,7 +254,6 @@ export default function ContactPage() {
             transition={{ duration: 0.6 }}
             className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#4DBC1B]/30 bg-[#4DBC1B]/10 text-[#4DBC1B] text-xs font-bold tracking-widest uppercase mb-4"
           >
-            <Sparkles className="w-3.5 h-3.5" />
             AI Network Contact Hub
           </motion.div>
 
@@ -279,48 +278,48 @@ export default function ContactPage() {
 
         {/* --- MAIN INTERACTIVE NEURAL NETWORK CONTACT HUB --- */}
         <section
-          className="relative z-10 max-w-6xl mx-auto px-4 my-8 h-[520px] sm:h-[580px] md:h-[620px] rounded-3xl border border-white/10 bg-black/60 backdrop-blur-xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.8)] flex items-center justify-center"
+          className="relative z-10 max-w-6xl mx-auto px-4 my-8 h-[560px] sm:h-[600px] md:h-[640px] rounded-3xl border border-white/10 bg-black/60 backdrop-blur-xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.8)] flex items-center justify-center"
           onMouseMove={handleMouseMove}
         >
           {/* Network Background Glow Circle */}
           <div className="absolute w-[450px] h-[450px] rounded-full bg-[#4DBC1B]/5 blur-3xl pointer-events-none" />
 
-          {/* SVG Connection Lines & Data Pulses */}
-          <svg className="absolute inset-0 w-full h-full pointer-events-none z-0">
-            {networkNodes.map((node) =>
-              node.connections.map((targetId) => {
-                const targetNode = networkNodes.find((n) => n.id === targetId);
-                if (!targetNode) return null;
-
-                const isConnectedToActive =
-                  node.id === activeNodeId || targetNode.id === activeNodeId;
-
-                return (
-                  <g key={`${node.id}-${targetNode.id}`}>
-                    <line
-                      x1={`${node.x}%`}
-                      y1={`${node.y}%`}
-                      x2={`${targetNode.x}%`}
-                      y2={`${targetNode.y}%`}
-                      stroke={isConnectedToActive ? "#4DBC1B" : "#4DBC1B"}
-                      strokeOpacity={isConnectedToActive ? "0.85" : "0.15"}
-                      strokeWidth={isConnectedToActive ? "2" : "1"}
-                      strokeDasharray={isConnectedToActive ? "none" : "3 4"}
-                      className="transition-all duration-300"
-                    />
-                  </g>
-                );
-              })
-            )}
-          </svg>
-
-          {/* Neural Nodes Floating in Space */}
+          {/* SVG Connection Lines + Neural Nodes share the same parallax layer so lines stay locked to nodes */}
           <div
-            className="relative w-full h-full transition-transform duration-500 ease-out"
+            className="relative w-full h-full transition-transform duration-300 ease-out"
             style={{
               transform: `translate3d(${mousePos.x}px, ${mousePos.y}px, 0px)`,
             }}
           >
+            <svg className="absolute inset-0 w-full h-full pointer-events-none z-0">
+              {networkNodes.map((node) =>
+                node.connections
+                  .filter((targetId) => node.id < targetId)
+                  .map((targetId) => {
+                    const targetNode = networkNodes.find((n) => n.id === targetId);
+                    if (!targetNode) return null;
+
+                    const isConnectedToActive =
+                      node.id === activeNodeId || targetNode.id === activeNodeId;
+
+                    return (
+                      <line
+                        key={`${node.id}-${targetNode.id}`}
+                        x1={`${node.x}%`}
+                        y1={`${node.y}%`}
+                        x2={`${targetNode.x}%`}
+                        y2={`${targetNode.y}%`}
+                        stroke="#4DBC1B"
+                        strokeOpacity={isConnectedToActive ? "0.85" : "0.18"}
+                        strokeWidth={isConnectedToActive ? "2" : "1"}
+                        strokeDasharray={isConnectedToActive ? "none" : "3 4"}
+                        className="transition-all duration-300"
+                      />
+                    );
+                  })
+              )}
+            </svg>
+
             {networkNodes.map((node) => {
               const isActive = node.id === activeNodeId;
               const IconComponent = node.icon;
@@ -335,32 +334,26 @@ export default function ContactPage() {
                     top: `${node.y}%`,
                     transform: "translate(-50%, -50%)",
                   }}
-                  whileHover={{ scale: 1.25 }}
+                  whileHover={{ scale: 1.15 }}
                   className="cursor-pointer group z-20"
                 >
-                  {/* Outer Pulsing Aura */}
                   <div
-                    className={`relative rounded-full flex items-center justify-center transition-all duration-500 ${
+                    className={`relative rounded-full flex items-center justify-center transition-all duration-300 ${
                       isActive
-                        ? "bg-[#4DBC1B] text-black shadow-[0_0_35px_#4DBC1B] border-2 border-[#4DBC1B]"
-                        : "bg-black/80 text-[#4DBC1B] border border-[#4DBC1B]/40 hover:border-[#4DBC1B] hover:shadow-[0_0_20px_rgba(77,188,27,0.4)]"
+                        ? "bg-[#4DBC1B] text-black shadow-[0_0_28px_rgba(77,188,27,0.65)] border-2 border-[#4DBC1B]"
+                        : "bg-black/85 text-[#4DBC1B] border border-[#4DBC1B]/40 hover:border-[#4DBC1B] hover:shadow-[0_0_16px_rgba(77,188,27,0.35)]"
                     }`}
                     style={{
                       width: `${node.size * 2}px`,
                       height: `${node.size * 2}px`,
                     }}
                   >
-                    <IconComponent className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
-
-                    {/* Active Ping ring */}
-                    {isActive && (
-                      <span className="absolute inset-0 rounded-full border border-[#4DBC1B] animate-ping opacity-40" />
-                    )}
+                    <IconComponent className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200 group-hover:scale-110" />
                   </div>
 
                   {/* Node Label underneath */}
                   <span
-                    className={`absolute left-1/2 -translate-x-1/2 mt-2 text-[10px] sm:text-xs font-bold tracking-wider whitespace-nowrap transition-colors duration-300 ${
+                    className={`absolute left-1/2 -translate-x-1/2 mt-2 text-[10px] sm:text-xs font-bold tracking-wider whitespace-nowrap transition-colors duration-200 ${
                       isActive ? "text-[#4DBC1B]" : "text-gray-400 group-hover:text-white"
                     }`}
                   >
@@ -379,16 +372,13 @@ export default function ContactPage() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -15, scale: 0.95 }}
               transition={{ duration: 0.3 }}
-              className="absolute bottom-6 right-6 z-30 max-w-sm w-[calc(100%-3rem)] bg-black/90 border border-[#4DBC1B] rounded-2xl p-5 shadow-[0_0_40px_rgba(77,188,27,0.3)] backdrop-blur-2xl"
+              className="absolute bottom-6 right-6 z-30 max-w-sm w-[calc(100%-3rem)] bg-black/95 border border-[#4DBC1B] rounded-2xl p-5 shadow-[0_0_40px_rgba(77,188,27,0.3)] backdrop-blur-md"
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[10px] font-bold tracking-widest text-[#4DBC1B] uppercase px-2.5 py-0.5 rounded-full border border-[#4DBC1B]/30 bg-[#4DBC1B]/10">
                   {activeNode.category}
                 </span>
-                <span className="flex h-2 w-2 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4DBC1B] opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#4DBC1B]" />
-                </span>
+                <span className="inline-flex rounded-full h-2 w-2 bg-[#4DBC1B]" />
               </div>
 
               <h3 className="text-lg font-extrabold text-white mb-1 flex items-center gap-2">

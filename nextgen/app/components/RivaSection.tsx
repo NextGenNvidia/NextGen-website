@@ -199,11 +199,11 @@ export default function RivaSection() {
                                 <X className="w-6 h-6" />
                             </button>
 
-                            {/* Placeholder Video - Replace with actual video URL */}
+                            {/* Demo Video State */}
                             <div className="w-full h-full flex flex-col items-center justify-center bg-[#0a0a0a]">
                                 <Play className="w-20 h-20 text-[#4DBC1B] opacity-50 mb-4" />
-                                <p className="text-[#4DBC1B] font-bold tracking-widest uppercase">Video Demo Placeholder</p>
-                                <p className="text-gray-500 text-sm mt-2">Replace with actual iframe or video tag</p>
+                                <p className="text-[#4DBC1B] font-bold tracking-widest uppercase">Riva Demo</p>
+                                <p className="text-gray-500 text-sm mt-2">Demo video coming soon.</p>
                             </div>
                         </motion.div>
                     </motion.div>
