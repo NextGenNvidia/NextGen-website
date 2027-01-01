@@ -1,28 +1,25 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import LoadingScreen from "./LoadingScreen";
 import Navbar from "./Navbar";
 import Hero from "./Hero";
 
 // Resets on full page load / hard refresh, persists across client-side route navigation
 let hasPlayedLoader = false;
+const emptySubscribe = () => () => {};
 
 export default function HomeClient({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const [loading, setLoading] = useState(false);
-    const [mounted, setMounted] = useState(false);
+    const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+    const [dismissed, setDismissed] = useState(false);
 
-    useEffect(() => {
-        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!hasPlayedLoader && !prefersReducedMotion) {
-            setLoading(true);
-        }
-        setMounted(true);
-    }, []);
+    const prefersReducedMotion =
+        mounted && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const loading = mounted && !dismissed && !hasPlayedLoader && !prefersReducedMotion;
 
     if (!mounted) {
         return (
@@ -40,7 +37,7 @@ export default function HomeClient({
                 <LoadingScreen
                     onComplete={() => {
                         hasPlayedLoader = true;
-                        setLoading(false);
+                        setDismissed(true);
                     }}
                 />
             )}

@@ -40,16 +40,14 @@ export default function Navbar() {
 
     const handleAnchorClick = useCallback(
         (e: React.MouseEvent, link: { href: string; id?: string }) => {
-            if (!link.id) return; // regular page link
+            if (!link.id) return;
 
             e.preventDefault();
             setMobileMenuOpen(false);
 
             if (pathname === "/") {
-                // Already on home — smooth scroll directly
                 scrollTo(`#${link.id}`, { offset: -80 });
             } else {
-                // Store the scroll target then navigate to home
                 sessionStorage.setItem("pendingScroll", link.id);
                 router.push("/");
             }
@@ -65,35 +63,46 @@ export default function Navbar() {
                     y: hidden ? -100 : 0,
                     opacity: hidden ? 0 : 1,
                 }}
-                transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] as const }}
-                className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 md:px-12 transition-colors duration-500 ${scrolled || mobileMenuOpen
-                    ? "bg-black/80 backdrop-blur-xl shadow-[0_1px_0_rgba(77,188,27,0.1)]"
-                    : "bg-black/30 backdrop-blur-md"
-                    }`}
+                transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] as const }}
+                className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-5 py-4 md:px-12 transition-colors duration-300 ${
+                    scrolled || mobileMenuOpen
+                        ? "bg-[#09090b]/85 backdrop-blur-sm border-b border-white/[0.08]"
+                        : "bg-transparent border-b border-transparent"
+                }`}
             >
                 <Link href="/" className="text-base md:text-lg font-bold tracking-tight z-50 relative">
                     <span className="text-[#4DBC1B]">NEXTGEN</span>{" "}
-                    <span className="text-white hidden sm:inline">SuperComputing</span>
+                    <span className="text-[#f4f4f5] hidden sm:inline">SuperComputing</span>
                 </Link>
 
                 {/* Desktop Menu */}
                 <div className="hidden md:flex items-center gap-1">
-                    {navLinks.map((link) => (
-                        <Link
-                            key={link.name}
-                            href={link.href}
-                            onClick={(e) => link.id ? handleAnchorClick(e, link) : undefined}
-                            className="text-sm font-medium text-gray-300 hover:text-[#4DBC1B] transition-colors px-4 py-2 rounded-md"
-                        >
-                            {link.name}
-                        </Link>
-                    ))}
+                    {navLinks.map((link) => {
+                        const isActive =
+                            (link.id === "home" && pathname === "/") ||
+                            (link.href !== "/home" && pathname === link.href);
+
+                        return (
+                            <Link
+                                key={link.name}
+                                href={link.href}
+                                onClick={(e) => (link.id ? handleAnchorClick(e, link) : undefined)}
+                                className={`text-sm font-medium transition-colors px-4 py-2 rounded-md ${
+                                    isActive
+                                        ? "text-[#4DBC1B]"
+                                        : "text-[#a1a1aa] hover:text-[#f4f4f5]"
+                                }`}
+                            >
+                                {link.name}
+                            </Link>
+                        );
+                    })}
                 </div>
 
                 <div className="hidden md:block">
                     <Link
                         href="/contact"
-                        className="px-5 py-2 text-sm font-medium text-[#4DBC1B] border border-[#4DBC1B]/60 rounded-full hover:bg-[#4DBC1B]/10 hover:border-[#4DBC1B] hover:shadow-[0_0_20px_rgba(77,188,27,0.3)] transition-all duration-300"
+                        className="px-4 py-2 text-sm font-semibold text-[#09090b] bg-[#4DBC1B] rounded-md hover:bg-[#5cd126] active:scale-[0.98] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B]"
                     >
                         Contact Us
                     </Link>
@@ -101,8 +110,9 @@ export default function Navbar() {
 
                 {/* Mobile Menu Toggle */}
                 <button
-                    className="md:hidden z-50 relative text-white"
+                    className="md:hidden z-50 relative text-[#f4f4f5] p-1"
                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                    aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
                 >
                     {mobileMenuOpen ? <X /> : <Menu />}
                 </button>
@@ -112,35 +122,94 @@ export default function Navbar() {
             <AnimatePresence>
                 {mobileMenuOpen && (
                     <motion.div
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -20 }}
-                        transition={{ duration: 0.3 }}
-                        className="fixed inset-0 z-40 bg-black pt-24 px-6 md:hidden flex flex-col items-center gap-8"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="fixed inset-0 z-50 bg-[#09090b] md:hidden flex flex-col"
                     >
-                        {navLinks.map((link) => (
+                        {/* Top Header Bar matching closed rail */}
+                        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
                             <Link
-                                key={link.name}
-                                href={link.href}
-                                onClick={(e) => {
-                                    if (link.id) {
-                                        handleAnchorClick(e, link);
-                                    } else {
-                                        setMobileMenuOpen(false);
-                                    }
-                                }}
-                                className="text-2xl font-bold text-gray-300 hover:text-[#4DBC1B] transition-colors"
+                                href="/"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="text-base font-bold tracking-tight"
                             >
-                                {link.name}
+                                <span className="text-[#4DBC1B]">NEXTGEN</span>{" "}
+                                <span className="text-[#f4f4f5]">SuperComputing</span>
                             </Link>
-                        ))}
-                        <Link
-                            href="/contact"
-                            onClick={() => setMobileMenuOpen(false)}
-                            className="px-8 py-3 text-lg font-medium text-[#4DBC1B] border border-[#4DBC1B]/60 rounded-full hover:bg-[#4DBC1B]/10 transition-all"
-                        >
-                            Contact Us
-                        </Link>
+
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen(false)}
+                                aria-label="Close menu"
+                                className="w-9 h-9 rounded-[2px] border border-white/[0.08] bg-[#111312] flex items-center justify-center text-[#f4f4f5] hover:border-white/[0.16] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B]"
+                            >
+                                <X className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                        </div>
+
+                        {/* Left-Aligned Hairline Navigation List */}
+                        <nav aria-label="Mobile navigation" className="flex-1 flex flex-col">
+                            {navLinks.map((link, index) => {
+                                const isActive =
+                                    (link.id === "home" && pathname === "/") ||
+                                    (link.href !== "/home" && pathname === link.href);
+
+                                return (
+                                    <Link
+                                        key={link.name}
+                                        href={link.href}
+                                        onClick={(e) => {
+                                            if (link.id) {
+                                                handleAnchorClick(e, link);
+                                            } else {
+                                                setMobileMenuOpen(false);
+                                            }
+                                        }}
+                                        className={`flex items-center justify-between px-5 py-4 border-b border-white/[0.06] border-l-2 transition-colors ${
+                                            isActive
+                                                ? "border-l-[#4DBC1B] bg-[#111312] text-[#f4f4f5]"
+                                                : "border-l-transparent text-[#a1a1aa] hover:text-[#f4f4f5] hover:bg-[#111312]/50"
+                                        }`}
+                                    >
+                                        <span className="flex items-center gap-4">
+                                            <span
+                                                className={`text-xs font-mono tabular-nums ${
+                                                    isActive ? "text-[#4DBC1B]" : "text-[#71717a]"
+                                                }`}
+                                            >
+                                                {String(index + 1).padStart(2, "0")}
+                                            </span>
+                                            <span className="text-lg font-medium">{link.name}</span>
+                                        </span>
+                                        <span
+                                            aria-hidden="true"
+                                            className={`text-sm font-mono ${
+                                                isActive ? "text-[#4DBC1B]" : "text-[#71717a]"
+                                            }`}
+                                        >
+                                            &rarr;
+                                        </span>
+                                    </Link>
+                                );
+                            })}
+
+                            {/* Sharp Primary CTA */}
+                            <div className="px-5 pt-6 pb-8">
+                                <Link
+                                    href="/contact"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className={`block w-full py-3 text-center text-sm font-medium rounded-[2px] transition-colors ${
+                                        pathname === "/contact"
+                                            ? "border border-[#4DBC1B] text-[#4DBC1B] bg-[#111312]"
+                                            : "bg-[#4DBC1B] text-[#09090b] hover:bg-[#5cd126] active:scale-[0.98]"
+                                    }`}
+                                >
+                                    Contact Us
+                                </Link>
+                            </div>
+                        </nav>
                     </motion.div>
                 )}
             </AnimatePresence>

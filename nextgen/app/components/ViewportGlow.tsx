@@ -3,12 +3,10 @@
 export default function ViewportGlow() {
     return (
         <div
-            className="fixed inset-0 pointer-events-none z-[9990] opacity-25"
+            className="fixed inset-x-0 top-0 h-px pointer-events-none z-[9990]"
             style={{
-                background: `
-                    radial-gradient(circle at 50% 0%, rgba(77,188,27,0.08) 0%, transparent 50%),
-                    radial-gradient(circle at 50% 100%, rgba(96,165,250,0.08) 0%, transparent 50%)
-                `,
+                background:
+                    "linear-gradient(90deg, transparent 0%, rgba(77,188,27,0.35) 50%, transparent 100%)",
             }}
         />
     );
