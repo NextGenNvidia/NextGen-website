@@ -9,10 +9,11 @@ import { ChevronUp, ChevronDown, Github, Linkedin, Twitter, User } from "lucide-
 import { useScrollContext } from "../components/SmoothScrollProvider";
 
 const coreTeam = [
-    { name: "Shreya Jain", role: "President", bio: "Leading the vision and strategy for NextGen.", socials: { linkedin: "https://www.linkedin.com/in/shreya-jain-25564a334/", github: "https://github.com/Shreya7078" } },
-    { name: "Samarth Shukla", role: "Vice President", bio: "Ensuring operational excellence and team cohesion.", socials: { linkedin: "https://www.linkedin.com/in/samarth-shukla-35b87a31b/", github: "https://github.com/Samx178" } },
+    { name: "Samarth Shukla", role: "President", bio: "Leading the vision and strategy for NextGen.", socials: { linkedin: "https://www.linkedin.com/in/samarth-shukla-35b87a31b/", github: "https://github.com/Samx178" } },
+    { name: "Prateek Rai", role: "Vice President", bio: "Overseeing technical projects and innovation.", socials: { linkedin: "https://www.linkedin.com/in/prateek-rai-969136342/", github: "https://github.com/Prat260104" } },
+    { name: "Raj Ojha", role: "Core Team Lead", bio: "Leading core team coordination and execution.", socials: { linkedin: "https://www.linkedin.com/in/raj-ojha-14a991327/", github: "https://github.com/raj-ojha" } },
+    { name: "Arpit Abhinav Chauhan", role: "PR Lead", bio: "Managing public relations and outreach.", socials: { linkedin: "https://www.linkedin.com/in/arpit2527", github: "https://github.com/apt2527" } },
     { name: "Vinayank Rastogi", role: "Technical Head", bio: "Expert in AI/ML architectures and research.", socials: { linkedin: "https://www.linkedin.com/in/vinayakrastogi3010", github: "https://github.com/VinVorteX" } },
-    { name: "Prateek Rai", role: "Technical Head", bio: "Overseeing technical projects and innovation.", socials: { linkedin: "https://www.linkedin.com/in/prateek-rai-969136342/", github: "https://github.com/Prat260104" } },
     { name: "Ronak Goel", role: "Technical Head", bio: "Driving technical excellence and innovation.", socials: { linkedin: "https://www.linkedin.com/in/ronak-goel", github: "https://github.com/Ronak-Goel-2005" } },
     { name: "Ujjawal Tyagi", role: "PR Head", bio: "Managing public relations and outreach.", socials: { linkedin: "https://www.linkedin.com/in/ujjawal-tyagi-1399912a5/", github: "https://github.com/UjjawalTyagi22" } },
     { name: "Srashti Gupta", role: "Event Head", bio: "Organizing hackathons and tech talks.", socials: { linkedin: "https://www.linkedin.com/in/srashti-gupta-114b36325", github: "https://github.com/Srashticodes" } },
