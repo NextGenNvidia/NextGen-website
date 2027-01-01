@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "NEXTGEN SuperComputing",
-  description: "Building production-ready engineers — Your Journey Starts Here",
+  description: "Student-run HPC & AI research club building production-ready engineers.",
 };
 
 export default function RootLayout({

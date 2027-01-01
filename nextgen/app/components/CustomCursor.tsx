@@ -6,7 +6,6 @@ export default function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const pulseRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Position & Physics Refs (Zero React State for 60 FPS)
   const mouse = useRef({ x: -100, y: -100 });
@@ -26,34 +25,24 @@ export default function CustomCursor() {
   const lastScrollY = useRef(0);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
 
-  // Trail particles pool
-  const particles = useRef<Array<{ x: number; y: number; alpha: number; size: number }>>([]);
-
   useEffect(() => {
     // Disable on touch / mobile devices or reduced motion
     if (typeof window === "undefined") return;
     const isTouch = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (isTouch) return;
+    if (isTouch || prefersReducedMotion) {
+      document.body.classList.add("show-native-cursor");
+      return;
+    }
 
     const dotEl = dotRef.current;
     const ringEl = ringRef.current;
     const pulseEl = pulseRef.current;
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
 
     if (!dotEl || !ringEl) return;
 
-    // Resize canvas for particles
-    const handleResize = () => {
-      if (canvas) {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-      }
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
+    let animFrameId: number | null = null;
 
     const snapToPosition = (x: number, y: number) => {
       target.current.x = x;
@@ -123,36 +112,31 @@ export default function CustomCursor() {
         }
       }
 
-      // Add energy trail particle (max 8 particles)
-      if (!prefersReducedMotion && Math.random() > 0.45 && hoverState.current !== "text") {
-        particles.current.push({
-          x: e.clientX,
-          y: e.clientY,
-          alpha: 0.5,
-          size: Math.random() * 2 + 1.5,
-        });
-        if (particles.current.length > 8) particles.current.shift();
-      }
+      scheduleRender();
     };
 
     // Viewport enter / leave handlers
     const onMouseLeave = () => {
       isVisible.current = false;
       document.body.classList.remove("show-native-cursor");
+      scheduleRender();
     };
 
     const onMouseEnter = (e: MouseEvent) => {
       snapToPosition(e.clientX, e.clientY);
       isVisible.current = true;
+      scheduleRender();
     };
 
     const onWindowBlur = () => {
       isVisible.current = false;
       document.body.classList.remove("show-native-cursor");
+      scheduleRender();
     };
 
     const onWindowFocus = () => {
       isVisible.current = true;
+      scheduleRender();
     };
 
     // Scroll Detection (stretches outer ring)
@@ -169,7 +153,9 @@ export default function CustomCursor() {
         if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
         scrollTimeout.current = setTimeout(() => {
           isScrolling.current = false;
+          scheduleRender();
         }, 150);
+        scheduleRender();
       }
     };
 
@@ -203,30 +189,23 @@ export default function CustomCursor() {
     window.addEventListener("mousedown", onMouseDown, { passive: true });
     window.addEventListener("mouseup", onMouseUp, { passive: true });
 
-    // Main 60 FPS Animation RAF Loop
-    let animFrameId: number;
-
+    // Main 60 FPS Animation RAF Loop — pauses automatically when settled
     const render = () => {
+      animFrameId = null;
       mouse.current.x = target.current.x + magnet.current.x;
       mouse.current.y = target.current.y + magnet.current.y;
 
-      // Lerp positions (Dot fast, Ring smooth lag)
-      const lerpDot = prefersReducedMotion ? 1 : 0.45;
-      const lerpRing = prefersReducedMotion ? 1 : 0.16;
+      dot.current.x += (mouse.current.x - dot.current.x) * 0.45;
+      dot.current.y += (mouse.current.y - dot.current.y) * 0.45;
 
-      dot.current.x += (mouse.current.x - dot.current.x) * lerpDot;
-      dot.current.y += (mouse.current.y - dot.current.y) * lerpDot;
+      ring.current.x += (mouse.current.x - ring.current.x) * 0.16;
+      ring.current.y += (mouse.current.y - ring.current.y) * 0.16;
 
-      ring.current.x += (mouse.current.x - ring.current.x) * lerpRing;
-      ring.current.y += (mouse.current.y - ring.current.y) * lerpRing;
-
-      // Smooth scroll stretch recovery
       if (!isScrolling.current) {
         ring.current.scaleX += (1 - ring.current.scaleX) * 0.2;
         ring.current.scaleY += (1 - ring.current.scaleY) * 0.2;
       }
 
-      // Base Scale based on Hover State
       let targetScale = 1;
       if (hoverState.current === "button") targetScale = 1.6;
       else if (hoverState.current === "card") targetScale = 1.25;
@@ -238,48 +217,37 @@ export default function CustomCursor() {
 
       ring.current.scale += (targetScale - ring.current.scale) * 0.2;
 
-      // Opacity calculation & smooth fade
       const targetOpacity = isVisible.current ? (hoverState.current === "text" ? 0.2 : 1) : 0;
       currentOpacity.current += (targetOpacity - currentOpacity.current) * 0.2;
       const opacityStr = currentOpacity.current.toFixed(3);
 
-      // Apply transforms and opacity
       dotEl.style.transform = `translate3d(${dot.current.x}px, ${dot.current.y}px, 0) translate(-50%, -50%)`;
       dotEl.style.opacity = opacityStr;
 
       ringEl.style.transform = `translate3d(${ring.current.x}px, ${ring.current.y}px, 0) translate(-50%, -50%) scale(${ring.current.scaleX * ring.current.scale}, ${ring.current.scaleY * ring.current.scale})`;
       ringEl.style.opacity = opacityStr;
 
-      // Render Trail Particles on Canvas
-      if (ctx && canvas && !prefersReducedMotion) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        if (currentOpacity.current > 0.05 && hoverState.current !== "text") {
-          for (let i = particles.current.length - 1; i >= 0; i--) {
-            const p = particles.current[i];
-            p.alpha -= 0.04;
-            p.size *= 0.95;
+      const settled =
+        Math.abs(mouse.current.x - ring.current.x) < 0.1 &&
+        Math.abs(mouse.current.y - ring.current.y) < 0.1 &&
+        Math.abs(targetScale - ring.current.scale) < 0.005 &&
+        Math.abs(targetOpacity - currentOpacity.current) < 0.005 &&
+        Math.abs(1 - ring.current.scaleX) < 0.005 &&
+        !isScrolling.current;
 
-            if (p.alpha <= 0) {
-              particles.current.splice(i, 1);
-              continue;
-            }
-
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(77, 188, 27, ${p.alpha * currentOpacity.current})`;
-            ctx.fill();
-          }
-        }
+      if (!settled) {
+        animFrameId = requestAnimationFrame(render);
       }
-
-      animFrameId = requestAnimationFrame(render);
     };
 
-    animFrameId = requestAnimationFrame(render);
+    const scheduleRender = () => {
+      if (animFrameId === null) {
+        animFrameId = requestAnimationFrame(render);
+      }
+    };
 
     return () => {
-      cancelAnimationFrame(animFrameId);
-      window.removeEventListener("resize", handleResize);
+      if (animFrameId !== null) cancelAnimationFrame(animFrameId);
       window.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("mouseleave", onMouseLeave);
       document.removeEventListener("mouseenter", onMouseEnter);
@@ -295,12 +263,6 @@ export default function CustomCursor() {
 
   return (
     <>
-      {/* Particle Canvas Layer */}
-      <canvas
-        ref={canvasRef}
-        className="fixed inset-0 z-[9997] pointer-events-none hidden md:block"
-      />
-
       {/* Primary Glowing Center Dot (8px) */}
       <div
         ref={dotRef}

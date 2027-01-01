@@ -1,8 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Github, Linkedin, Twitter, User } from "lucide-react";
+import { Github, Linkedin, Twitter, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
+import DotMatrixGlyph from "./DotMatrixGlyph";
 
 interface TeamMemberProps {
     name: string;
@@ -14,66 +14,127 @@ interface TeamMemberProps {
         linkedin?: string;
         twitter?: string;
     };
-    delay?: number;
+    variant?: "lead" | "core";
+    indexLabel?: string;
 }
 
-export default function TeamMemberCard({ name, role, image, bio, socials, delay = 0 }: TeamMemberProps) {
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay }}
-            viewport={{ once: true }}
-            className="group relative bg-[#0a0a0a] border border-white/10 rounded-2xl p-3 md:p-6 overflow-hidden hover:border-[#4DBC1B]/50 transition-colors duration-300"
-        >
-            {/* Glow Effect */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#4DBC1B]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+export default function TeamMemberCard({
+    name,
+    role,
+    image,
+    bio,
+    socials,
+    variant = "core",
+    indexLabel,
+}: TeamMemberProps) {
+    const isLead = variant === "lead";
 
-            <div className="relative z-10 flex flex-col items-center text-center">
-                {/* Image Container */}
-                <div className="relative w-20 h-20 md:w-32 md:h-32 mb-3 md:mb-6 rounded-full overflow-hidden border-2 border-white/10 group-hover:border-[#4DBC1B] transition-colors duration-300 bg-gray-900">
+    return (
+        <div
+            className={`group relative w-full h-full bg-[#111312] border-r border-b border-white/[0.08] hover:bg-[#181b19] transition-colors duration-150 flex flex-col ${
+                isLead ? "sm:col-span-2 p-5 sm:p-6" : "p-5"
+            }`}
+        >
+            {/* Top monospace index */}
+            {indexLabel && (
+                <div className="flex items-center justify-between gap-2 mb-4">
+                    <span className="text-[10px] font-mono text-[#a1a1aa] tracking-widest uppercase tabular-nums shrink-0">
+                        {indexLabel}
+                    </span>
+                    <span className="text-[10px] font-mono text-[#4DBC1B] tracking-wider uppercase truncate">
+                        {role}
+                    </span>
+                </div>
+            )}
+
+            <div
+                className={
+                    isLead
+                        ? "flex flex-col sm:flex-row items-start sm:items-center gap-5 flex-1"
+                        : "flex flex-col flex-1"
+                }
+            >
+                {/* 5x5 Dot-Matrix Glyph / Real Photo */}
+                <div
+                    className={`relative rounded-[2px] overflow-hidden border border-white/[0.08] bg-[#0d0f0e] group-hover:border-[#4DBC1B]/45 group-hover:bg-[#141815] transition-colors duration-150 shrink-0 flex items-center justify-center ${
+                        isLead ? "w-16 h-16 p-2.5" : "w-11 h-11 p-1.5 mb-4"
+                    }`}
+                >
                     {image ? (
-                        <img
+                        <Image
                             src={image}
                             alt={name}
-                            className="w-full h-full object-cover"
+                            fill
+                            sizes={isLead ? "64px" : "44px"}
+                            loading="lazy"
+                            className="object-cover"
                         />
                     ) : (
-                        <div className="absolute inset-0 flex items-center justify-center text-gray-700 group-hover:text-[#4DBC1B] transition-colors">
-                            <User className="w-12 h-12 md:w-16 md:h-16" />
-                        </div>
+                        <DotMatrixGlyph name={name} />
                     )}
                 </div>
 
-                <h3 className="text-sm md:text-xl font-bold text-white mb-1 group-hover:text-[#4DBC1B] transition-colors leading-tight">
-                    {name}
-                </h3>
-                <p className="text-xs md:text-sm text-[#4DBC1B] mb-3 md:mb-4 font-medium tracking-wide uppercase">
-                    {role}
-                </p>
-                <p className="text-gray-400 text-xs leading-relaxed mb-3 md:mb-6 line-clamp-3 md:line-clamp-none">
-                    {bio}
-                </p>
+                {/* Content */}
+                <div className="flex flex-col flex-1 min-w-0 w-full">
+                    <h3
+                        className={`font-bold tracking-[-0.02em] text-[#f4f4f5] leading-snug ${
+                            isLead ? "text-lg sm:text-xl mb-1" : "text-base mb-1"
+                        }`}
+                    >
+                        {name}
+                    </h3>
 
-                {/* Social Links */}
-                <div className="flex gap-2 md:gap-4">
-                    {socials?.github && (
-                        <a href={socials.github} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-white transition-colors">
-                            <Github className="w-4 h-4 md:w-5 md:h-5" />
-                        </a>
+                    {!indexLabel && (
+                        <p className="text-[11px] font-mono font-semibold text-[#4DBC1B] tracking-wider uppercase mb-2">
+                            {role}
+                        </p>
                     )}
-                    {socials?.linkedin && (
-                        <a href={socials.linkedin} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-[#0077b5] transition-colors">
-                            <Linkedin className="w-4 h-4 md:w-5 md:h-5" />
-                        </a>
-                    )}
-                    {socials?.twitter && (
-                        <a href={socials.twitter} target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-[#1DA1F2] transition-colors">
-                            <Twitter className="w-4 h-4 md:w-5 md:h-5" />
-                        </a>
-                    )}
+
+                    <p className="text-[#a1a1aa] text-xs leading-relaxed mb-4">
+                        {bio}
+                    </p>
+
+                    {/* Social Links pinned to bottom */}
+                    <div className="mt-auto pt-3 border-t border-white/[0.06] flex items-center gap-3.5">
+                        {socials?.github && (
+                            <a
+                                href={socials.github}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${name} GitHub`}
+                                className="inline-flex items-center gap-1 text-[11px] font-mono text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] rounded"
+                            >
+                                <Github className="w-3.5 h-3.5" />
+                                <ArrowUpRight className="w-3 h-3 opacity-60" />
+                            </a>
+                        )}
+                        {socials?.linkedin && (
+                            <a
+                                href={socials.linkedin}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${name} LinkedIn`}
+                                className="inline-flex items-center gap-1 text-[11px] font-mono text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] rounded"
+                            >
+                                <Linkedin className="w-3.5 h-3.5" />
+                                <ArrowUpRight className="w-3 h-3 opacity-60" />
+                            </a>
+                        )}
+                        {socials?.twitter && (
+                            <a
+                                href={socials.twitter}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${name} Twitter`}
+                                className="inline-flex items-center gap-1 text-[11px] font-mono text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] rounded"
+                            >
+                                <Twitter className="w-3.5 h-3.5" />
+                                <ArrowUpRight className="w-3 h-3 opacity-60" />
+                            </a>
+                        )}
+                    </div>
                 </div>
             </div>
-        </motion.div>
+        </div>
     );
 }

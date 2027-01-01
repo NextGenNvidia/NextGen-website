@@ -1,34 +1,31 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import LoadingScreen from "./LoadingScreen";
 import Navbar from "./Navbar";
 import Hero from "./Hero";
+
+// Resets on full page load / hard refresh, persists across client-side route navigation
+let hasPlayedLoader = false;
+const emptySubscribe = () => () => {};
 
 export default function HomeClient({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    // Start with false on both server and client to avoid hydration mismatch
-    const [loading, setLoading] = useState(false);
-    const [mounted, setMounted] = useState(false);
+    const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+    const [dismissed, setDismissed] = useState(false);
 
-    useEffect(() => {
-        // After mount, check sessionStorage to decide whether to show loader
-        const alreadyDone = sessionStorage.getItem("nextgen_loader_done");
-        if (!alreadyDone) {
-            setLoading(true);
-        }
-        setMounted(true);
-    }, []);
+    const prefersReducedMotion =
+        mounted && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const loading = mounted && !dismissed && !hasPlayedLoader && !prefersReducedMotion;
 
-    // Before mount, render the main content (matches SSR output exactly)
     if (!mounted) {
         return (
             <main className="flex min-h-screen flex-col">
-                <Navbar ready={true} />
-                <Hero ready={true} />
+                <Navbar />
+                <Hero />
                 {children}
             </main>
         );
@@ -36,11 +33,18 @@ export default function HomeClient({
 
     return (
         <>
-            {loading && <LoadingScreen onComplete={() => { sessionStorage.setItem("nextgen_loader_done", "1"); setLoading(false); }} />}
+            {loading && (
+                <LoadingScreen
+                    onComplete={() => {
+                        hasPlayedLoader = true;
+                        setDismissed(true);
+                    }}
+                />
+            )}
             {!loading && (
                 <main className="flex min-h-screen flex-col">
-                    <Navbar ready={true} />
-                    <Hero ready={true} />
+                    <Navbar />
+                    <Hero />
                     {children}
                 </main>
             )}

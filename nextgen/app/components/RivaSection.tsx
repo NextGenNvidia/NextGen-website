@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import {
     Zap, Cpu, FileText, Database, Play, X
 } from "lucide-react";
@@ -20,6 +20,15 @@ const features = [
 
 export default function RivaSection() {
     const [showVideo, setShowVideo] = useState(false);
+    const sectionRef = useRef<HTMLElement>(null);
+    const shouldReduceMotion = useReducedMotion() ?? false;
+    const { scrollYProgress } = useScroll({
+        target: sectionRef,
+        offset: ["start end", "end start"],
+    });
+    const watermarkY = useTransform(scrollYProgress, [0, 1], [60, -60]);
+    const orbY = useTransform(scrollYProgress, [0, 1], [30, -30]);
+    const sideTextY = useTransform(scrollYProgress, [0, 1], [18, -18]);
 
     // Close video on scroll
     useEffect(() => {
@@ -35,12 +44,15 @@ export default function RivaSection() {
     }, [showVideo]);
 
     return (
-        <section id="riva" className="relative bg-black text-white pt-0 pb-24 px-4 md:px-8 overflow-hidden min-h-[80vh] flex flex-col justify-center items-center">
+        <section ref={sectionRef} id="riva" className="relative bg-black text-white pt-0 pb-24 px-4 md:px-8 overflow-hidden min-h-[80vh] flex flex-col justify-center items-center">
 
             {/* Background 01 */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[30vw] md:text-[450px] font-bold text-white/[0.2] select-none pointer-events-none leading-none z-0 tracking-tighter">
+            <motion.div
+                style={shouldReduceMotion ? undefined : { y: watermarkY, willChange: "transform" }}
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[30vw] md:text-[450px] font-bold text-white/[0.2] select-none pointer-events-none leading-none z-0 tracking-tighter"
+            >
                 01
-            </div>
+            </motion.div>
 
             <div className="relative z-10 w-full max-w-[1400px] grid grid-cols-1 md:grid-cols-12 gap-8 items-center h-full">
 
@@ -49,6 +61,7 @@ export default function RivaSection() {
                     initial={{ opacity: 0, x: -50 }}
                     whileInView={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.8 }}
+                    style={shouldReduceMotion ? undefined : { y: sideTextY }}
                     className="md:col-span-3 text-gray-400 text-sm md:text-base leading-relaxed text-center md:text-left order-2 md:order-1"
                 >
                     <p className="max-w-xs mx-auto md:mx-0">
@@ -61,11 +74,14 @@ export default function RivaSection() {
                 <div className="md:col-span-6 relative flex flex-col items-center justify-center order-1 md:order-2 h-[50vh] md:h-[700px]">
 
                     {/* Ring Visual Layer - Behind Text */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full flex items-center justify-center z-0 pointer-events-none">
+                    <motion.div
+                        style={shouldReduceMotion ? undefined : { y: orbY, willChange: "transform" }}
+                        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full flex items-center justify-center z-0 pointer-events-none"
+                    >
                         <div className="w-[110vw] h-[110vw] md:w-[850px] md:h-[850px] opacity-70">
                             <ThreeSphere />
                         </div>
-                    </div>
+                    </motion.div>
 
                     {/* Typography Layer */}
                     <div className="relative z-10 flex flex-col items-center mb-10 pointer-events-none">
@@ -95,6 +111,7 @@ export default function RivaSection() {
                     initial={{ opacity: 0, x: 50 }}
                     whileInView={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.8 }}
+                    style={shouldReduceMotion ? undefined : { y: sideTextY }}
                     className="md:col-span-3 text-center md:text-right order-3"
                 >
                     <div className="max-w-xs mx-auto md:ml-auto">
@@ -199,11 +216,11 @@ export default function RivaSection() {
                                 <X className="w-6 h-6" />
                             </button>
 
-                            {/* Placeholder Video - Replace with actual video URL */}
+                            {/* Demo Video State */}
                             <div className="w-full h-full flex flex-col items-center justify-center bg-[#0a0a0a]">
                                 <Play className="w-20 h-20 text-[#4DBC1B] opacity-50 mb-4" />
-                                <p className="text-[#4DBC1B] font-bold tracking-widest uppercase">Video Demo Placeholder</p>
-                                <p className="text-gray-500 text-sm mt-2">Replace with actual iframe or video tag</p>
+                                <p className="text-[#4DBC1B] font-bold tracking-widest uppercase">Riva Demo</p>
+                                <p className="text-gray-500 text-sm mt-2">Demo video coming soon.</p>
                             </div>
                         </motion.div>
                     </motion.div>

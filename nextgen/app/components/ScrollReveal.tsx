@@ -1,68 +1,85 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, useInView, type TargetAndTransition } from "framer-motion";
-
-type Variant = "fade-up" | "fade-left" | "fade-right" | "scale-in" | "blur-in";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 interface ScrollRevealProps {
-    children: React.ReactNode;
-    variant?: Variant;
-    delay?: number;
-    duration?: number;
-    className?: string;
-    threshold?: number;
+  children: ReactNode;
+  className?: string;
+  delay?: number;
 }
 
-const variantMap: Record<Variant, { hidden: TargetAndTransition; visible: TargetAndTransition }> = {
-    "fade-up": {
-        hidden: { opacity: 0, y: 60 },
-        visible: { opacity: 1, y: 0 },
-    },
-    "fade-left": {
-        hidden: { opacity: 0, x: -60 },
-        visible: { opacity: 1, x: 0 },
-    },
-    "fade-right": {
-        hidden: { opacity: 0, x: 60 },
-        visible: { opacity: 1, x: 0 },
-    },
-    "scale-in": {
-        hidden: { opacity: 0, scale: 0.85 },
-        visible: { opacity: 1, scale: 1 },
-    },
-    "blur-in": {
-        hidden: { opacity: 0, filter: "blur(10px)", y: 30 },
-        visible: { opacity: 1, filter: "blur(0px)", y: 0 },
-    },
-};
+const emptySubscribe = () => () => {};
+
+function getReducedMotionSnapshot() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 export default function ScrollReveal({
-    children,
-    variant = "fade-up",
-    delay = 0,
-    duration = 0.7,
-    className = "",
-    threshold = 0.2,
+  children,
+  className = "",
+  delay = 0,
 }: ScrollRevealProps) {
-    const ref = useRef<HTMLDivElement>(null);
-    const isInView = useInView(ref, { once: true, amount: threshold });
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const reducedMotion = useSyncExternalStore(
+    emptySubscribe,
+    getReducedMotionSnapshot,
+    () => true
+  );
 
-    const { hidden, visible } = variantMap[variant];
+  useEffect(() => {
+    if (reducedMotion) return;
 
-    return (
-        <motion.div
-            ref={ref}
-            initial={hidden}
-            animate={isInView ? visible : hidden}
-            transition={{
-                duration,
-                delay,
-                ease: [0.25, 0.46, 0.45, 0.94] as const,
-            }}
-            className={className}
-        >
-            {children}
-        </motion.div>
+    const el = ref.current;
+    if (!el) return;
+
+    // Immediately reveal elements already in or above the viewport on mount
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight || typeof IntersectionObserver === "undefined") {
+      const raf = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(raf);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      {
+        threshold: 0.05,
+        rootMargin: "0px 0px -24px 0px",
+      }
     );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [reducedMotion]);
+
+  const clampedDelay = Math.min(Math.max(delay, 0), 240);
+  const isShown = reducedMotion || visible;
+
+  return (
+    <div
+      ref={ref}
+      className={className}
+      style={
+        reducedMotion
+          ? undefined
+          : {
+              opacity: isShown ? 1 : 0,
+              transform: isShown ? "translate3d(0, 0, 0)" : "translate3d(0, 12px, 0)",
+              transition:
+                "opacity 450ms cubic-bezier(0.22, 1, 0.36, 1), transform 450ms cubic-bezier(0.22, 1, 0.36, 1)",
+              transitionDelay: `${clampedDelay}ms`,
+            }
+      }
+    >
+      {children}
+    </div>
+  );
 }

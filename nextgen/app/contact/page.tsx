@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback, memo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import {
@@ -10,216 +9,188 @@ import {
   Github,
   Instagram,
   MapPin,
-  Sparkles,
-  Users,
-  Code2,
-  Building2,
-  Cpu,
-  GraduationCap,
-  ExternalLink,
+  ArrowUpRight,
+  ArrowUp,
   Send,
+  Copy,
+  Check,
   CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 
-// Node Interface for Neural Network
-interface NetworkNode {
+interface DirectEndpoint {
   id: string;
   label: string;
-  category: "social" | "research" | "collaboration" | "community";
-  x: number; // percentage (0-100)
-  y: number; // percentage (0-100)
-  size: number; // radius px
-  icon: any;
   value: string;
-  href: string;
-  description: string;
-  connections: string[]; // connected node IDs
+  href?: string;
+  copyable?: boolean;
+  icon: typeof Mail;
 }
 
-const networkNodes: NetworkNode[] = [
+const directEndpoints: DirectEndpoint[] = [
   {
     id: "email",
     label: "Email",
-    category: "social",
-    x: 20,
-    y: 35,
-    size: 22,
-    icon: Mail,
     value: "dgxcoe@kiet.edu",
     href: "mailto:dgxcoe@kiet.edu",
-    description: "Direct line for general inquiries, media, and support.",
-    connections: ["research", "partnerships", "workshops"],
+    copyable: true,
+    icon: Mail,
   },
   {
     id: "github",
     label: "GitHub",
-    category: "social",
-    x: 38,
-    y: 20,
-    size: 24,
-    icon: Github,
     value: "nextgen-supercomputing",
     href: "https://github.com",
-    description: "Explore open-source HPC repositories and student code bases.",
-    connections: ["opensource", "email", "community"],
+    icon: Github,
   },
   {
     id: "instagram",
     label: "Instagram",
-    category: "social",
-    x: 50,
-    y: 45,
-    size: 26,
-    icon: Instagram,
     value: "@nextgen.kiet",
     href: "https://www.instagram.com/nextgen.kiet/",
-    description: "Follow event highlights, behind-the-scenes, reels, and tech updates.",
-    connections: ["github", "linkedin", "community", "workshops"],
+    icon: Instagram,
   },
   {
     id: "linkedin",
     label: "LinkedIn",
-    category: "social",
-    x: 62,
-    y: 25,
-    size: 24,
-    icon: Linkedin,
     value: "NextGen SuperComputing",
     href: "https://www.linkedin.com/company/nextgen-supercomputing/",
-    description: "Follow news, events, and industry career milestones.",
-    connections: ["instagram", "partnerships", "location"],
-  },
-  {
-    id: "research",
-    label: "Research Collaboration",
-    category: "research",
-    x: 28,
-    y: 65,
-    size: 28,
-    icon: Cpu,
-    value: "AI & HPC Labs",
-    href: "mailto:dgxcoe@kiet.edu?subject=Research%20Collaboration",
-    description: "Partner on deep learning models and CUDA cluster workloads.",
-    connections: ["email", "partnerships", "workshops"],
-  },
-  {
-    id: "partnerships",
-    label: "Industry Partnerships",
-    category: "collaboration",
-    x: 75,
-    y: 40,
-    size: 26,
-    icon: Building2,
-    value: "Sponsorship & Tech Access",
-    href: "mailto:dgxcoe@kiet.edu?subject=Industry%20Partnership",
-    description: "Connect your enterprise with top student AI talent.",
-    connections: ["linkedin", "email", "sponsorship"],
-  },
-  {
-    id: "workshops",
-    label: "Workshops & Training",
-    category: "community",
-    x: 42,
-    y: 75,
-    size: 24,
-    icon: GraduationCap,
-    value: "Hands-on GPU Labs",
-    href: "mailto:dgxcoe@kiet.edu?subject=Workshop%20Inquiry",
-    description: "Enroll or sponsor specialized parallel computing bootcamps.",
-    connections: ["research", "instagram", "community"],
-  },
-  {
-    id: "opensource",
-    label: "Open Source",
-    category: "collaboration",
-    x: 15,
-    y: 18,
-    size: 20,
-    icon: Code2,
-    value: "Public Repositories",
-    href: "https://github.com",
-    description: "Contribute to distributed AI models and research tools.",
-    connections: ["github"],
-  },
-  {
-    id: "community",
-    label: "Community",
-    category: "community",
-    x: 60,
-    y: 72,
-    size: 22,
-    icon: Users,
-    value: "Student Innovators",
-    href: "https://www.instagram.com/nextgen.kiet/",
-    description: "Engage with curious minds building supercomputing projects.",
-    connections: ["instagram", "workshops"],
-  },
-  {
-    id: "sponsorship",
-    label: "Sponsorship",
-    category: "collaboration",
-    x: 82,
-    y: 65,
-    size: 22,
-    icon: Sparkles,
-    value: "Grant & Compute Sponsors",
-    href: "mailto:dgxcoe@kiet.edu?subject=Sponsorship",
-    description: "Sponsor hardware clusters and hackathon prize pools.",
-    connections: ["partnerships"],
+    icon: Linkedin,
   },
   {
     id: "location",
     label: "Location",
-    category: "social",
-    x: 85,
-    y: 20,
-    size: 20,
-    icon: MapPin,
     value: "KIET Deemed to be University, Ghaziabad",
-    href: "#",
-    description: "Visit our campus AI & Supercomputing Center of Excellence.",
-    connections: ["linkedin"],
+    copyable: true,
+    icon: MapPin,
+  },
+];
+
+const topicPresets = [
+  "Research Collaboration",
+  "Industry Partnership",
+  "Open Source",
+  "Workshops & Training",
+  "Sponsorship",
+  "Community",
+  "General Inquiry",
+] as const;
+
+const collaborationTracks = [
+  {
+    title: "Research Collaboration",
+    topic: "Research Collaboration",
+    desc: "Co-develop parallel algorithms, CUDA workloads, and machine learning models.",
+  },
+  {
+    title: "Industry Partnership",
+    topic: "Industry Partnership",
+    desc: "Access student engineering talent and compute infrastructure sponsorships.",
+  },
+  {
+    title: "Open Source Contribution",
+    topic: "Open Source",
+    desc: "Contribute to NextGen student repositories and community developer tools.",
+  },
+  {
+    title: "General Contact",
+    topic: "General Inquiry",
+    desc: "Have a general question, feedback, or media inquiry for our executive team?",
   },
 ];
 
 export default function ContactPage() {
-  const [activeNodeId, setActiveNodeId] = useState<string>("email");
-  const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
+  const [selectedTopic, setSelectedTopic] = useState<string>("");
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    subject: "",
+    message: "",
+  });
   const [submitted, setSubmitted] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const activeNode = networkNodes.find((n) => n.id === activeNodeId) || networkNodes[0];
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Mouse parallax handler
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setMousePos({ x: x * 20, y: y * 20 });
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleCopy = useCallback(async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      // Clipboard unavailable or permission denied
+    }
+  }, []);
+
+  const handleSelectTopic = (topic: string) => {
+    setSelectedTopic(topic);
+    setSubmitted(false);
+    setErrorMessage(null);
+    setFormData((prev) => ({
+      ...prev,
+      subject: topic,
+    }));
+  };
+
+  const handleSelectTrack = (topic: string) => {
+    handleSelectTopic(topic);
+    const formEl = document.getElementById("contact-form");
+    if (formEl) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      formEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    }
+    setTimeout(() => {
+      messageInputRef.current?.focus({ preventScroll: true });
+    }, 150);
+  };
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errorMessage) setErrorMessage(null);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMessage(null);
+
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
+
       if (response.ok) {
         setSubmitted(true);
+        setSelectedTopic("");
         setFormData({ name: "", email: "", subject: "", message: "" });
         setTimeout(() => setSubmitted(false), 5000);
+      } else {
+        let serverError = "Failed to send message. Please try again or email us directly.";
+        try {
+          const data = (await response.json()) as { error?: string };
+          if (data?.error) serverError = data.error;
+        } catch {
+          // Non-JSON error response
+        }
+        setErrorMessage(serverError);
       }
-    } catch (error) {
-      console.error("Submission error:", error);
+    } catch {
+      setErrorMessage("Network error while sending message. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -227,374 +198,326 @@ export default function ContactPage() {
 
   return (
     <>
-      <Navbar ready={true} />
-      <main className="bg-black text-white min-h-screen relative overflow-hidden select-none">
-
-        {/* --- Background Sci-Fi Tech Mesh & Particles --- */}
-        <div className="absolute inset-0 z-0 opacity-15 pointer-events-none">
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: `radial-gradient(circle at 50% 30%, rgba(77, 188, 27, 0.15) 0%, transparent 70%),
-                                linear-gradient(rgba(77, 188, 27, 0.08) 1px, transparent 1px),
-                                linear-gradient(90deg, rgba(77, 188, 27, 0.08) 1px, transparent 1px)`,
-              backgroundSize: "100% 100%, 50px 50px, 50px 50px",
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black" />
-        </div>
-
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-[#4DBC1B]/8 rounded-full blur-[180px] pointer-events-none z-0" />
-
-        {/* --- HERO HEADER SECTION --- */}
-        <section className="relative z-10 pt-32 pb-12 px-4 text-center max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: -15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#4DBC1B]/30 bg-[#4DBC1B]/10 text-[#4DBC1B] text-xs font-bold tracking-widest uppercase mb-4"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            AI Network Contact Hub
-          </motion.div>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
-            className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight mb-4"
-          >
-            GET IN <span className="text-[#4DBC1B] text-glow">TOUCH</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-            className="text-gray-400 text-base sm:text-lg max-w-2xl mx-auto font-light leading-relaxed"
-          >
-            Connect directly to our high-performance computing network. Tap any node to inspect endpoints or reach our team.
-          </motion.p>
-        </section>
-
-        {/* --- MAIN INTERACTIVE NEURAL NETWORK CONTACT HUB --- */}
-        <section
-          className="relative z-10 max-w-6xl mx-auto px-4 my-8 h-[520px] sm:h-[580px] md:h-[620px] rounded-3xl border border-white/10 bg-black/60 backdrop-blur-xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.8)] flex items-center justify-center"
-          onMouseMove={handleMouseMove}
-        >
-          {/* Network Background Glow Circle */}
-          <div className="absolute w-[450px] h-[450px] rounded-full bg-[#4DBC1B]/5 blur-3xl pointer-events-none" />
-
-          {/* SVG Connection Lines & Data Pulses */}
-          <svg className="absolute inset-0 w-full h-full pointer-events-none z-0">
-            {networkNodes.map((node) =>
-              node.connections.map((targetId) => {
-                const targetNode = networkNodes.find((n) => n.id === targetId);
-                if (!targetNode) return null;
-
-                const isConnectedToActive =
-                  node.id === activeNodeId || targetNode.id === activeNodeId;
-
-                return (
-                  <g key={`${node.id}-${targetNode.id}`}>
-                    <line
-                      x1={`${node.x}%`}
-                      y1={`${node.y}%`}
-                      x2={`${targetNode.x}%`}
-                      y2={`${targetNode.y}%`}
-                      stroke={isConnectedToActive ? "#4DBC1B" : "#4DBC1B"}
-                      strokeOpacity={isConnectedToActive ? "0.85" : "0.15"}
-                      strokeWidth={isConnectedToActive ? "2" : "1"}
-                      strokeDasharray={isConnectedToActive ? "none" : "3 4"}
-                      className="transition-all duration-300"
-                    />
-                  </g>
-                );
-              })
-            )}
-          </svg>
-
-          {/* Neural Nodes Floating in Space */}
-          <div
-            className="relative w-full h-full transition-transform duration-500 ease-out"
-            style={{
-              transform: `translate3d(${mousePos.x}px, ${mousePos.y}px, 0px)`,
-            }}
-          >
-            {networkNodes.map((node) => {
-              const isActive = node.id === activeNodeId;
-              const IconComponent = node.icon;
-
-              return (
-                <motion.div
-                  key={node.id}
-                  onClick={() => setActiveNodeId(node.id)}
-                  style={{
-                    position: "absolute",
-                    left: `${node.x}%`,
-                    top: `${node.y}%`,
-                    transform: "translate(-50%, -50%)",
-                  }}
-                  whileHover={{ scale: 1.25 }}
-                  className="cursor-pointer group z-20"
-                >
-                  {/* Outer Pulsing Aura */}
-                  <div
-                    className={`relative rounded-full flex items-center justify-center transition-all duration-500 ${
-                      isActive
-                        ? "bg-[#4DBC1B] text-black shadow-[0_0_35px_#4DBC1B] border-2 border-[#4DBC1B]"
-                        : "bg-black/80 text-[#4DBC1B] border border-[#4DBC1B]/40 hover:border-[#4DBC1B] hover:shadow-[0_0_20px_rgba(77,188,27,0.4)]"
-                    }`}
-                    style={{
-                      width: `${node.size * 2}px`,
-                      height: `${node.size * 2}px`,
-                    }}
-                  >
-                    <IconComponent className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
-
-                    {/* Active Ping ring */}
-                    {isActive && (
-                      <span className="absolute inset-0 rounded-full border border-[#4DBC1B] animate-ping opacity-40" />
-                    )}
-                  </div>
-
-                  {/* Node Label underneath */}
-                  <span
-                    className={`absolute left-1/2 -translate-x-1/2 mt-2 text-[10px] sm:text-xs font-bold tracking-wider whitespace-nowrap transition-colors duration-300 ${
-                      isActive ? "text-[#4DBC1B]" : "text-gray-400 group-hover:text-white"
-                    }`}
-                  >
-                    {node.label}
-                  </span>
-                </motion.div>
-              );
-            })}
-          </div>
-
-          {/* Floating Information Card Overlay for Active Node */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeNode.id}
-              initial={{ opacity: 0, y: 15, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -15, scale: 0.95 }}
-              transition={{ duration: 0.3 }}
-              className="absolute bottom-6 right-6 z-30 max-w-sm w-[calc(100%-3rem)] bg-black/90 border border-[#4DBC1B] rounded-2xl p-5 shadow-[0_0_40px_rgba(77,188,27,0.3)] backdrop-blur-2xl"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold tracking-widest text-[#4DBC1B] uppercase px-2.5 py-0.5 rounded-full border border-[#4DBC1B]/30 bg-[#4DBC1B]/10">
-                  {activeNode.category}
-                </span>
-                <span className="flex h-2 w-2 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4DBC1B] opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#4DBC1B]" />
-                </span>
-              </div>
-
-              <h3 className="text-lg font-extrabold text-white mb-1 flex items-center gap-2">
-                {activeNode.label}
-              </h3>
-              <p className="text-xs text-gray-300 leading-relaxed mb-3">{activeNode.description}</p>
-
-              <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                <span className="text-xs font-mono text-[#4DBC1B] truncate max-w-[180px]">
-                  {activeNode.value}
-                </span>
-                <a
-                  href={activeNode.href}
-                  target={activeNode.href.startsWith("http") ? "_blank" : "_self"}
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-black bg-[#4DBC1B] hover:bg-[#5dd420] transition-colors flex items-center gap-1"
-                >
-                  <span>Connect</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </section>
-
-        {/* --- 4 COMMUNICATION CARDS --- */}
-        <section className="relative z-10 max-w-6xl mx-auto px-4 py-16">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-              COMMUNICATION <span className="text-[#4DBC1B] text-glow">CHANNELS</span>
-            </h2>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                title: "Research Collaboration",
-                icon: Cpu,
-                desc: "Co-develop parallel algorithms, CUDA workloads, and machine learning models.",
-                action: "Explore Research",
-                nodeTarget: "research",
-              },
-              {
-                title: "Industry Partnership",
-                icon: Building2,
-                desc: "Access student engineering talent and compute infrastructure sponsorships.",
-                action: "Partner With Us",
-                nodeTarget: "partnerships",
-              },
-              {
-                title: "Open Source Contribution",
-                icon: Code2,
-                desc: "Contribute to NextGen student repositories and community developer tools.",
-                action: "View Repositories",
-                nodeTarget: "opensource",
-              },
-              {
-                title: "General Contact",
-                icon: Mail,
-                desc: "Have a general question, feedback, or media inquiry for our executive team?",
-                action: "Send Inquiry",
-                nodeTarget: "email",
-              },
-            ].map((card, idx) => (
-              <motion.div
-                key={card.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: idx * 0.1 }}
-                viewport={{ once: true }}
-                onClick={() => setActiveNodeId(card.nodeTarget)}
-                className="group relative rounded-2xl bg-[#0a0a0a] border border-white/10 p-6 hover:border-[#4DBC1B]/60 hover:shadow-[0_0_30px_rgba(77,188,27,0.2)] transition-all duration-300 cursor-pointer flex flex-col justify-between"
-              >
-                <div>
-                  <div className="w-12 h-12 rounded-xl bg-[#4DBC1B]/10 border border-[#4DBC1B]/30 flex items-center justify-center text-[#4DBC1B] mb-5 group-hover:scale-110 transition-transform">
-                    <card.icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-lg font-bold text-white mb-2 group-hover:text-[#4DBC1B] transition-colors">
-                    {card.title}
-                  </h3>
-                  <p className="text-gray-400 text-xs leading-relaxed mb-6">{card.desc}</p>
-                </div>
-
-                <button className="text-xs font-bold text-[#4DBC1B] flex items-center gap-1.5 group-hover:translate-x-1 transition-transform">
-                  <span>{card.action}</span>
-                  <ExternalLink className="w-3 h-3" />
-                </button>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* --- CONTACT INFORMATION & COMPACT GLASS FORM --- */}
-        <section className="relative z-10 max-w-6xl mx-auto px-4 py-16">
-          <div className="grid md:grid-cols-3 gap-8 items-start">
-
-            {/* Left: Direct Contact Information */}
-            <div className="md:col-span-1 space-y-6 bg-[#0a0a0a] border border-white/10 rounded-2xl p-6 sm:p-8">
-              <h3 className="text-xl font-black text-white mb-4">
-                DIRECT <span className="text-[#4DBC1B]">ENDPOINTS</span>
-              </h3>
-
-              {[
-                { icon: Mail, label: "Email", val: "dgxcoe@kiet.edu", href: "mailto:dgxcoe@kiet.edu" },
-                { icon: Github, label: "GitHub", val: "nextgen-supercomputing", href: "https://github.com" },
-                { icon: Instagram, label: "Instagram", val: "@nextgen.kiet", href: "https://www.instagram.com/nextgen.kiet/" }, // 👈 Updated here
-                { icon: Linkedin, label: "LinkedIn", val: "NextGen SuperComputing", href: "https://www.linkedin.com/company/nextgen-supercomputing/" },
-                { icon: MapPin, label: "Location", val: "KIET Deemed to be University, Ghaziabad", href: "#" },
-              ].map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  target={item.href.startsWith("http") ? "_blank" : "_self"}
-                  className="flex items-center gap-3.5 p-3 rounded-xl hover:bg-[#4DBC1B]/10 transition-colors group"
-                >
-                  <div className="p-2.5 rounded-lg bg-[#4DBC1B]/10 text-[#4DBC1B] group-hover:bg-[#4DBC1B]/20 transition-colors">
-                    <item.icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{item.label}</p>
-                    <p className="text-xs font-semibold text-white group-hover:text-[#4DBC1B] truncate transition-colors">
-                      {item.val}
-                    </p>
-                  </div>
-                </a>
-              ))}
+      <Navbar />
+      <main className="bg-[#09090b] text-[#f4f4f5] min-h-screen relative overflow-x-hidden">
+        {/* --- COMPACT LEFT-ALIGNED ARCHITECTURAL HEADER --- */}
+        <section className="relative z-10 max-w-6xl mx-auto px-6 pt-28 pb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <h1 className="text-4xl sm:text-5xl font-black tracking-[-0.04em] leading-[1.05] mb-3">
+                Get in <span className="text-[#4DBC1B]">Touch</span>
+              </h1>
+              <p className="text-sm sm:text-base text-[#a1a1aa] max-w-xl leading-relaxed">
+                Reach out about research collaborations, sponsorships, workshops, or general club inquiries.
+              </p>
             </div>
 
-            {/* Right: Glass Contact Form Panel */}
-            <div className="md:col-span-2 bg-[#0a0a0a] border border-[#4DBC1B]/30 rounded-2xl p-6 sm:p-10 shadow-[0_0_40px_rgba(77,188,27,0.1)] backdrop-blur-xl">
-              <h3 className="text-xl font-extrabold text-white mb-2">TRANSMIT MESSAGE</h3>
-              <p className="text-xs text-gray-400 mb-6">Send a direct message to our lab administrators.</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#71717a] tabular-nums shrink-0 md:pb-1">
+              DIRECT // {directEndpoints.length} ENDPOINTS &nbsp;·&nbsp; {collaborationTracks.length} CHANNELS
+            </p>
+          </div>
+        </section>
+
+        {/* --- PRIMARY ABOVE-THE-FOLD SPLIT PANEL --- */}
+        <section
+          id="contact-form"
+          className="scroll-mt-24 relative z-10 max-w-6xl mx-auto px-6"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 rounded-[2px] border border-white/[0.08] bg-[#111312] overflow-hidden">
+            {/* Left Column: Direct Contact (5 cols) */}
+            <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col border-b lg:border-b-0 lg:border-r border-white/[0.08]">
+              <div className="pb-4 border-b border-white/[0.08]">
+                <h2 className="text-[11px] font-mono tracking-[0.14em] text-[#71717a] uppercase">
+                  Direct Contact
+                </h2>
+              </div>
+
+              <div className="divide-y divide-white/[0.06]">
+                {directEndpoints.map((item) => {
+                  const Icon = item.icon;
+                  const isExternal = Boolean(item.href?.startsWith("http"));
+                  const isCopied = copiedId === item.id;
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="py-4 flex items-start justify-between gap-3"
+                    >
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <Icon
+                          className="w-4 h-4 text-[#71717a] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-mono text-[#71717a] uppercase tracking-[0.14em]">
+                            {item.label}
+                          </p>
+                          {item.href ? (
+                            <a
+                              href={item.href}
+                              target={isExternal ? "_blank" : undefined}
+                              rel={isExternal ? "noopener noreferrer" : undefined}
+                              className="group/link inline-flex items-center gap-1.5 text-sm font-medium text-[#f4f4f5] hover:text-[#4DBC1B] transition-colors mt-1 break-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#4DBC1B] rounded-[2px]"
+                            >
+                              <span>{item.value}</span>
+                              {isExternal && (
+                                <ArrowUpRight
+                                  className="w-3.5 h-3.5 text-[#71717a] group-hover/link:text-[#4DBC1B] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-all shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </a>
+                          ) : (
+                            <p className="text-sm font-medium text-[#f4f4f5] leading-relaxed mt-1">
+                              {item.value}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {item.copyable && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(item.id, item.value)}
+                          aria-label={`Copy ${item.label}`}
+                          className="shrink-0 mt-1 inline-flex items-center gap-1 px-2 py-1 rounded-[2px] border border-white/[0.08] bg-[#0d0f0e] hover:border-white/[0.2] text-[10px] font-mono uppercase tracking-wider text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#4DBC1B]"
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check className="w-3 h-3 text-[#4DBC1B]" aria-hidden="true" />
+                              <span className="text-[#4DBC1B]">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" aria-hidden="true" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-auto pt-6 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-[#71717a]">
+                <span>GHAZIABAD, IN</span>
+                <span>MAIL // DIRECT</span>
+              </div>
+            </div>
+
+            {/* Right Column: Send a Message Form (7 cols) */}
+            <div className="lg:col-span-7 p-6 sm:p-8">
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#f4f4f5] mb-1">
+                Send a Message
+              </h2>
+              <p className="text-sm text-[#a1a1aa] mb-6">
+                Send a direct message to our lab administrators.
+              </p>
+
+              {/* Integrated Topic Selector */}
+              <div className="mb-5">
+                <span className="block text-[10px] font-mono font-semibold text-[#71717a] mb-2 uppercase tracking-[0.14em]">
+                  Topic
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {topicPresets.map((topic) => {
+                    const isSelected = selectedTopic === topic;
+                    return (
+                      <button
+                        key={topic}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => handleSelectTopic(topic)}
+                        className={`px-2.5 py-1 rounded-[2px] text-xs font-mono border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#4DBC1B] ${
+                          isSelected
+                            ? "border-[#4DBC1B]/60 bg-[#4DBC1B]/10 text-[#f4f4f5]"
+                            : "border-white/[0.08] bg-[#0d0f0e] text-[#a1a1aa] hover:text-[#f4f4f5] hover:border-white/[0.16]"
+                        }`}
+                      >
+                        {topic}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {submitted ? (
-                <div className="text-center py-10">
-                  <CheckCircle2 className="w-12 h-12 text-[#4DBC1B] mx-auto mb-3" />
-                  <h4 className="text-lg font-bold text-white mb-1">Transmission Received!</h4>
-                  <p className="text-xs text-gray-400">Thank you for reaching out. We will get back to you shortly.</p>
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-[2px] border border-[#4DBC1B]/35 bg-[#0d0f0e] p-8 text-center"
+                >
+                  <CheckCircle2
+                    className="w-9 h-9 text-[#4DBC1B] mx-auto mb-3"
+                    aria-hidden="true"
+                  />
+                  <h3 className="text-base font-semibold text-[#f4f4f5] mb-1">
+                    Message Sent
+                  </h3>
+                  <p className="text-xs text-[#a1a1aa]">
+                    Thank you for reaching out. We will get back to you shortly.
+                  </p>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  {errorMessage && (
+                    <div
+                      role="alert"
+                      aria-live="polite"
+                      className="flex items-start gap-2.5 p-3.5 rounded-[2px] border border-red-500/40 bg-red-500/10 text-xs text-red-200"
+                    >
+                      <AlertCircle
+                        className="w-4 h-4 text-red-400 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{errorMessage}</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-gray-400 mb-1.5 uppercase">Name</label>
+                      <label
+                        htmlFor="contact-name"
+                        className="block text-[10px] font-mono font-semibold text-[#71717a] mb-1.5 uppercase tracking-[0.14em]"
+                      >
+                        Name
+                      </label>
                       <input
+                        id="contact-name"
                         type="text"
                         name="name"
                         value={formData.name}
                         onChange={handleChange}
                         required
-                        className="w-full px-4 py-2.5 rounded-lg bg-black border border-white/10 text-white text-xs placeholder-gray-600 focus:outline-none focus:border-[#4DBC1B] transition-colors"
+                        className="w-full bg-[#0d0f0e] border border-white/[0.08] rounded-[2px] px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder:text-[#52525b] focus:border-[#4DBC1B] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#4DBC1B]/40 transition-colors"
                         placeholder="Your full name"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-400 mb-1.5 uppercase">Email</label>
+                      <label
+                        htmlFor="contact-email"
+                        className="block text-[10px] font-mono font-semibold text-[#71717a] mb-1.5 uppercase tracking-[0.14em]"
+                      >
+                        Email
+                      </label>
                       <input
+                        id="contact-email"
                         type="email"
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
                         required
-                        className="w-full px-4 py-2.5 rounded-lg bg-black border border-white/10 text-white text-xs placeholder-gray-600 focus:outline-none focus:border-[#4DBC1B] transition-colors"
+                        className="w-full bg-[#0d0f0e] border border-white/[0.08] rounded-[2px] px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder:text-[#52525b] focus:border-[#4DBC1B] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#4DBC1B]/40 transition-colors"
                         placeholder="your@email.com"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-400 mb-1.5 uppercase">Subject</label>
+                    <label
+                      htmlFor="contact-subject"
+                      className="block text-[10px] font-mono font-semibold text-[#71717a] mb-1.5 uppercase tracking-[0.14em]"
+                    >
+                      Subject
+                    </label>
                     <input
+                      id="contact-subject"
                       type="text"
                       name="subject"
                       value={formData.subject}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-2.5 rounded-lg bg-black border border-white/10 text-white text-xs placeholder-gray-600 focus:outline-none focus:border-[#4DBC1B] transition-colors"
+                      className="w-full bg-[#0d0f0e] border border-white/[0.08] rounded-[2px] px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder:text-[#52525b] focus:border-[#4DBC1B] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#4DBC1B]/40 transition-colors"
                       placeholder="How can we collaborate?"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-400 mb-1.5 uppercase">Message</label>
+                    <label
+                      htmlFor="contact-message"
+                      className="block text-[10px] font-mono font-semibold text-[#71717a] mb-1.5 uppercase tracking-[0.14em]"
+                    >
+                      Message
+                    </label>
                     <textarea
+                      ref={messageInputRef}
+                      id="contact-message"
                       name="message"
                       value={formData.message}
                       onChange={handleChange}
                       required
-                      rows={4}
-                      className="w-full px-4 py-2.5 rounded-lg bg-black border border-white/10 text-white text-xs placeholder-gray-600 focus:outline-none focus:border-[#4DBC1B] transition-colors resize-none"
+                      rows={5}
+                      className="w-full bg-[#0d0f0e] border border-white/[0.08] rounded-[2px] px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder:text-[#52525b] focus:border-[#4DBC1B] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#4DBC1B]/40 transition-colors resize-y"
                       placeholder="Describe your inquiry or proposal..."
                     />
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full py-3 bg-[#4DBC1B] text-black font-extrabold text-xs tracking-wider uppercase rounded-lg hover:bg-[#5dd420] transition-colors flex items-center justify-center gap-2"
-                  >
-                    <span>{loading ? "Transmitting..." : "Send Transmission"}</span>
-                    <Send className="w-3.5 h-3.5" />
-                  </button>
+                  {/* Restrained Submit Row */}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
+                    <p className="text-xs text-[#71717a]">
+                      Or email{" "}
+                      <a
+                        href="mailto:dgxcoe@kiet.edu"
+                        className="text-[#a1a1aa] hover:text-[#4DBC1B] underline underline-offset-2 transition-colors"
+                      >
+                        dgxcoe@kiet.edu
+                      </a>{" "}
+                      directly.
+                    </p>
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-[2px] bg-[#4DBC1B] text-[#09090b] text-sm font-medium hover:bg-[#5cd126] active:scale-[0.98] transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B]"
+                    >
+                      <span>{loading ? "Sending..." : "Send Message"}</span>
+                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 </form>
               )}
             </div>
+          </div>
+        </section>
 
+        {/* --- QUIET 4-COLUMN COLLABORATION INDEX --- */}
+        <section className="relative z-10 max-w-6xl mx-auto px-6 mt-12 pb-24">
+          <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.08]">
+            <h2 className="text-[11px] font-mono tracking-[0.14em] text-[#71717a] uppercase">
+              How We Collaborate
+            </h2>
+            <span className="text-[11px] font-mono tracking-[0.14em] text-[#71717a] tabular-nums">
+              {String(collaborationTracks.length).padStart(2, "0")} TRACKS
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-white/[0.08] rounded-[2px] overflow-hidden">
+            {collaborationTracks.map((track, index) => (
+              <button
+                key={track.title}
+                type="button"
+                onClick={() => handleSelectTrack(track.topic)}
+                className="group text-left bg-[#0d0f0e] hover:bg-[#111312] border-r border-b border-white/[0.08] p-5 flex flex-col h-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4DBC1B]"
+              >
+                <span className="text-[11px] font-mono text-[#71717a] group-hover:text-[#4DBC1B] tabular-nums transition-colors mb-2.5">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+
+                <h3 className="text-sm font-semibold text-[#f4f4f5] mb-1.5">
+                  {track.title}
+                </h3>
+
+                <p className="text-xs text-[#a1a1aa] leading-relaxed flex-1">
+                  {track.desc}
+                </p>
+
+                <span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-mono text-[#71717a] group-hover:text-[#4DBC1B] transition-colors">
+                  <span>Select topic</span>
+                  <ArrowUp className="w-3 h-3" aria-hidden="true" />
+                </span>
+              </button>
+            ))}
           </div>
         </section>
 
