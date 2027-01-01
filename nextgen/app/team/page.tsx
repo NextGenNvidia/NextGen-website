@@ -5,7 +5,7 @@ import Footer from "../components/Footer";
 import TeamMemberCard from "../components/TeamMemberCard";
 import { motion, useReducedMotion } from "framer-motion";
 import { useState, useEffect, useMemo } from "react";
-import { ChevronUp, Github, Linkedin, Twitter, ArrowUpRight, Search, X } from "lucide-react";
+import { ChevronUp, ChevronDown, Github, Linkedin, Twitter, User } from "lucide-react";
 import { useScrollContext } from "../components/SmoothScrollProvider";
 
 const coreTeam = [
@@ -230,11 +230,25 @@ const INITIAL_DIRECTORY_LIMIT = 24;
 export default function TeamPage() {
     const { scrollTo } = useScrollContext();
     const [showTop, setShowTop] = useState(false);
-    const [activeDomain, setActiveDomain] = useState<string>("all");
-    const [activeSubdomain, setActiveSubdomain] = useState<string>("all");
-    const [searchQuery, setSearchQuery] = useState<string>("");
-    const [showAllRows, setShowAllRows] = useState<boolean>(false);
+    const [expandedDomains, setExpandedDomains] = useState<Record<string, boolean>>({
+        technical: true,
+    });
+    const [domainSubFilters, setDomainSubFilters] = useState<Record<string, string>>({});
     const shouldReduceMotion = useReducedMotion() ?? false;
+
+    const toggleDomain = (domainId: string) => {
+        setExpandedDomains((prev) => ({
+            ...prev,
+            [domainId]: !prev[domainId],
+        }));
+    };
+
+    const setSubFilter = (domainId: string, subId: string) => {
+        setDomainSubFilters((prev) => ({
+            ...prev,
+            [domainId]: subId,
+        }));
+    };
 
     useEffect(() => {
         const onScroll = () => setShowTop(window.scrollY > 300);
@@ -279,49 +293,6 @@ export default function TeamPage() {
         return names.size;
     }, [allDomainEntries]);
 
-    const currentDomainConfig = domains.find((d) => d.id === activeDomain);
-
-    // Filter domain -> subdomain -> search BEFORE slicing
-    const filteredEntries = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
-        return allDomainEntries.filter((entry) => {
-            if (activeDomain !== "all" && entry.domainId !== activeDomain) return false;
-            if (
-                activeDomain !== "all" &&
-                activeSubdomain !== "all" &&
-                entry.subdomainId !== activeSubdomain
-            ) {
-                return false;
-            }
-            if (q) {
-                const haystack = [entry.name, entry.role, entry.bio, entry.subdomainTitle, entry.domainTitle]
-                    .filter(Boolean)
-                    .join(" ")
-                    .toLowerCase();
-                if (!haystack.includes(q)) return false;
-            }
-            return true;
-        });
-    }, [allDomainEntries, activeDomain, activeSubdomain, searchQuery]);
-
-    const isSearching = searchQuery.trim().length > 0;
-    const hasMoreRows = !isSearching && filteredEntries.length > INITIAL_DIRECTORY_LIMIT;
-    const visibleEntries =
-        hasMoreRows && !showAllRows
-            ? filteredEntries.slice(0, INITIAL_DIRECTORY_LIMIT)
-            : filteredEntries;
-
-    const handleDomainChange = (domainId: string) => {
-        setActiveDomain(domainId);
-        setActiveSubdomain("all");
-        setShowAllRows(false);
-    };
-
-    const handleSubdomainChange = (subId: string) => {
-        setActiveSubdomain(subId);
-        setShowAllRows(false);
-    };
-
     return (
         <main className="min-h-screen bg-[#09090b] text-[#f4f4f5] relative">
             <Navbar />
@@ -360,231 +331,218 @@ export default function TeamPage() {
                 </motion.div>
             </section>
 
-            {/* Core Team Architectural Grid (Top 2 leads span 2 cols each, flush with 4x2 grid below) */}
-            <section className="relative z-10 px-4 md:px-10 pb-16 max-w-7xl mx-auto">
-                <div className="flex items-center gap-4 mb-6">
-                    <span className="text-xs font-mono font-bold text-[#f4f4f5] tracking-widest uppercase">
-                        CORE TEAM <span className="text-[#a1a1aa] tabular-nums">({coreTeam.length})</span>
+            {/* Core Team Grid */}
+            <section className="relative z-10 px-4 md:px-10 pb-16 max-w-6xl mx-auto">
+                <div className="flex items-center gap-4 mb-10">
+                    <div className="h-px flex-1 bg-white/[0.08]" />
+                    <span className="text-lg sm:text-xl font-bold text-[#f4f4f5] tracking-widest uppercase">
+                        CORE TEAM
                     </span>
                     <div className="h-px flex-1 bg-white/[0.08]" />
                 </div>
 
-                <div className="relative rounded-[2px] border-t border-l border-white/[0.08]">
-                    {/* Intersection '+' ticks scoped to desktop 4-column intersections */}
-                    <span aria-hidden="true" className="hidden lg:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] font-mono text-white/25 select-none pointer-events-none z-20">+</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    {coreTeam.map((member) => (
+                        <div
+                            key={member.name}
+                            className="group rounded-2xl border border-white/[0.08] bg-[#111312] p-6 flex flex-col items-center text-center h-full transition-all duration-200 hover:bg-[#181b19] hover:border-[#4DBC1B]/60"
+                        >
+                            {/* Circular User Avatar */}
+                            <div className="w-24 h-24 rounded-full bg-[#1e293b]/60 border border-white/[0.08] group-hover:border-[#4DBC1B] flex items-center justify-center mb-5 transition-colors">
+                                <User className="w-10 h-10 text-[#94a3b8]" strokeWidth={1.5} />
+                            </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                        {coreTeam.map((member, index) => (
-                            <TeamMemberCard
-                                key={member.name}
-                                {...member}
-                                variant={index < 2 ? "lead" : "core"}
-                                indexLabel={`CORE // ${String(index + 1).padStart(2, "0")}`}
-                            />
-                        ))}
-                    </div>
+                            {/* Name */}
+                            <h3 className="text-base font-bold text-[#f4f4f5] leading-snug mb-1">
+                                {member.name}
+                            </h3>
+
+                            {/* Role */}
+                            <p className="text-[11px] font-mono font-semibold text-[#4DBC1B] uppercase tracking-wider mb-3">
+                                {member.role}
+                            </p>
+
+                            {/* Bio */}
+                            <p className="text-xs text-[#a1a1aa] leading-relaxed mb-5">
+                                {member.bio}
+                            </p>
+
+                            {/* Social Icons */}
+                            <div className="mt-auto pt-2 flex items-center justify-center gap-3">
+                                {member.socials?.github && (
+                                    <a
+                                        href={member.socials.github}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`${member.name} GitHub`}
+                                        className="text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors"
+                                    >
+                                        <Github className="w-4 h-4" />
+                                    </a>
+                                )}
+                                {member.socials?.linkedin && (
+                                    <a
+                                        href={member.socials.linkedin}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`${member.name} LinkedIn`}
+                                        className="text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors"
+                                    >
+                                        <Linkedin className="w-4 h-4" />
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    ))}
                 </div>
             </section>
 
-            {/* Scannable Domain Directory */}
-            <section className="relative z-10 px-4 md:px-10 pb-24 max-w-7xl mx-auto">
-                <div className="flex items-center gap-4 mb-6">
-                    <span className="text-xs font-mono font-bold text-[#f4f4f5] tracking-widest uppercase">
-                        DIRECTORY <span className="text-[#a1a1aa] tabular-nums">({allDomainEntries.length})</span>
-                    </span>
-                    <div className="h-px flex-1 bg-white/[0.08]" />
-                </div>
+            {/* Domain Accordions with 5-Column Card Grid */}
+            <section className="relative z-10 px-4 md:px-10 pb-24 max-w-7xl mx-auto space-y-8">
+                {domains.map((domain) => {
+                    const isExpanded = Boolean(expandedDomains[domain.id]);
+                    const allMembers = domain.subdomains
+                        ? domain.subdomains.flatMap((s) => s.members)
+                        : domain.members ?? [];
+                    const activeSub = domainSubFilters[domain.id] ?? "all";
+                    const visibleMembers =
+                        domain.subdomains && activeSub !== "all"
+                            ? domain.subdomains.find((s) => s.id === activeSub)?.members ?? []
+                            : allMembers;
 
-                {/* Single-bar Tabs + Inline Search */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
-                    {/* Domain Tabs */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 max-w-full">
-                        <button
-                            type="button"
-                            onClick={() => handleDomainChange("all")}
-                            className={`px-3 py-1.5 rounded-[4px] text-xs font-mono font-semibold whitespace-nowrap transition-colors shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] ${
-                                activeDomain === "all"
-                                    ? "bg-[#4DBC1B] text-[#09090b]"
-                                    : "bg-[#111312] text-[#a1a1aa] border border-white/[0.08] hover:text-[#f4f4f5] hover:bg-[#181b19]"
-                            }`}
-                        >
-                            ALL ({allDomainEntries.length})
-                        </button>
-                        {domains.map((domain) => {
-                            const count = domain.subdomains
-                                ? domain.subdomains.reduce((acc, s) => acc + s.members.length, 0)
-                                : domain.members?.length || 0;
-                            const isActive = activeDomain === domain.id;
-
-                            return (
-                                <button
-                                    key={domain.id}
-                                    type="button"
-                                    onClick={() => handleDomainChange(domain.id)}
-                                    className={`px-3 py-1.5 rounded-[4px] text-xs font-mono font-semibold whitespace-nowrap transition-colors shrink-0 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] ${
-                                        isActive
-                                            ? "bg-[#4DBC1B] text-[#09090b]"
-                                            : "bg-[#111312] text-[#a1a1aa] border border-white/[0.08] hover:text-[#f4f4f5] hover:bg-[#181b19]"
-                                    }`}
-                                >
-                                    {domain.title} ({count})
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    {/* Inline Search */}
-                    <div className="relative w-full lg:w-72 shrink-0">
-                        <Search className="w-3.5 h-3.5 text-[#a1a1aa] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="/ Search member or role..."
-                            aria-label="Search team directory"
-                            className="w-full pl-8 pr-8 py-1.5 rounded-[4px] bg-[#111312] border border-white/[0.08] text-xs font-mono text-[#f4f4f5] placeholder-[#a1a1aa]/70 focus:outline-none focus:border-[#4DBC1B] transition-colors"
-                        />
-                        {searchQuery && (
+                    return (
+                        <div key={domain.id} className="space-y-5">
+                            {/* Gradient Domain Header Bar */}
                             <button
                                 type="button"
-                                onClick={() => setSearchQuery("")}
-                                aria-label="Clear search"
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#a1a1aa] hover:text-[#f4f4f5]"
+                                onClick={() => toggleDomain(domain.id)}
+                                aria-expanded={isExpanded}
+                                className={`w-full flex items-center justify-between px-6 py-5 rounded-2xl border border-white/[0.1] bg-gradient-to-r ${domain.color} text-left transition-all hover:border-white/[0.2] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B]`}
                             >
-                                <X className="w-3.5 h-3.5" />
-                            </button>
-                        )}
-                    </div>
-                </div>
+                                <div>
+                                    <h2 className="text-xl sm:text-2xl font-bold text-[#f4f4f5] tracking-tight">
+                                        {domain.title}
+                                    </h2>
+                                    <p className="text-xs font-mono text-[#a1a1aa] tracking-widest uppercase mt-1 tabular-nums">
+                                        {allMembers.length} MEMBERS
+                                    </p>
+                                </div>
 
-                {/* Secondary Subdomain Filter Row (only when active domain has subdomains) */}
-                {currentDomainConfig?.subdomains && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-3 pb-3 border-b border-white/[0.06]">
-                        <button
-                            type="button"
-                            onClick={() => handleSubdomainChange("all")}
-                            className={`px-2.5 py-1 rounded-[4px] text-[11px] font-mono font-semibold transition-colors tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] ${
-                                activeSubdomain === "all"
-                                    ? "bg-[#181b19] text-[#4DBC1B] border border-[#4DBC1B]/50"
-                                    : "text-[#a1a1aa] border border-white/[0.06] hover:text-[#f4f4f5] hover:border-white/[0.14]"
-                            }`}
-                        >
-                            All Sub-domains
-                        </button>
-                        {currentDomainConfig.subdomains.map((sub) => (
-                            <button
-                                key={sub.id}
-                                type="button"
-                                onClick={() => handleSubdomainChange(sub.id)}
-                                className={`px-2.5 py-1 rounded-[4px] text-[11px] font-mono font-semibold transition-colors tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] ${
-                                    activeSubdomain === sub.id
-                                        ? "bg-[#181b19] text-[#4DBC1B] border border-[#4DBC1B]/50"
-                                        : "text-[#a1a1aa] border border-white/[0.06] hover:text-[#f4f4f5] hover:border-white/[0.14]"
-                                }`}
-                            >
-                                {sub.title} ({sub.members.length})
-                            </button>
-                        ))}
-                    </div>
-                )}
-
-                {/* 2-Column Hairline Roster Rows */}
-                {visibleEntries.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-10 mt-2">
-                        {visibleEntries.map((member, idx) => {
-                            const metaText = [member.role, member.bio].filter(Boolean).join(" · ");
-
-                            return (
-                                <div
-                                    key={`${member.domainId}-${member.subdomainId ?? "root"}-${member.name}-${idx}`}
-                                    className="group relative flex items-center justify-between gap-3 py-3 pl-3 pr-2 border-b border-white/[0.06] hover:bg-[#111312] transition-colors duration-150"
-                                >
-                                    {/* Tactile 2px left accent bar on hover */}
-                                    <span
-                                        aria-hidden="true"
-                                        className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-[#4DBC1B] opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+                                <span className="w-9 h-9 rounded-full border border-white/[0.15] bg-black/30 flex items-center justify-center text-[#f4f4f5] shrink-0">
+                                    <ChevronDown
+                                        className={`w-4 h-4 transition-transform duration-200 ${
+                                            isExpanded ? "rotate-180" : ""
+                                        }`}
                                     />
+                                </span>
+                            </button>
 
-                                    <div className="flex items-baseline gap-3 min-w-0">
-                                        <span className="text-[11px] font-mono text-[#a1a1aa]/70 tabular-nums shrink-0 w-6">
-                                            {String(idx + 1).padStart(2, "0")}
-                                        </span>
-                                        <div className="min-w-0">
-                                            <span className="block text-sm font-semibold text-[#f4f4f5] truncate">
-                                                {member.name}
-                                            </span>
-                                            {metaText && (
-                                                <span className="block text-[11px] font-mono text-[#a1a1aa] truncate">
-                                                    {metaText}
-                                                </span>
-                                            )}
+                            {isExpanded && (
+                                <div className="space-y-6">
+                                    {/* Subdomain Filter Pills */}
+                                    {domain.subdomains && (
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setSubFilter(domain.id, "all")}
+                                                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer tabular-nums ${
+                                                    activeSub === "all"
+                                                        ? "bg-[#4DBC1B] text-[#09090b] font-semibold"
+                                                        : "bg-[#111312] text-[#a1a1aa] border border-white/[0.1] hover:text-[#f4f4f5] hover:border-white/[0.2]"
+                                                }`}
+                                            >
+                                                All ({allMembers.length})
+                                            </button>
+                                            {domain.subdomains.map((sub) => (
+                                                <button
+                                                    key={sub.id}
+                                                    type="button"
+                                                    onClick={() => setSubFilter(domain.id, sub.id)}
+                                                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer tabular-nums ${
+                                                        activeSub === sub.id
+                                                            ? "bg-[#4DBC1B] text-[#09090b] font-semibold"
+                                                            : "bg-[#111312] text-[#a1a1aa] border border-white/[0.1] hover:text-[#f4f4f5] hover:border-white/[0.2]"
+                                                    }`}
+                                                >
+                                                    {sub.title} ({sub.members.length})
+                                                </button>
+                                            ))}
                                         </div>
-                                    </div>
+                                    )}
 
-                                    {/* Right-aligned Social Links */}
-                                    <div className="flex items-center gap-3 shrink-0">
-                                        {member.socials?.github && (
-                                            <a
-                                                href={member.socials.github}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                aria-label={`${member.name} GitHub`}
-                                                className="inline-flex items-center gap-0.5 text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] rounded"
+                                    {/* 5-Column Member Card Grid */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                                        {visibleMembers.map((member, idx) => (
+                                            <div
+                                                key={`${domain.id}-${member.name}-${idx}`}
+                                                className={`group rounded-2xl border border-white/[0.08] bg-[#111312] p-5 flex flex-col items-center text-center h-full transition-colors hover:bg-[#181b19] ${domain.borderColor}`}
                                             >
-                                                <Github className="w-3.5 h-3.5" />
-                                                <ArrowUpRight className="w-3 h-3 opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                                            </a>
-                                        )}
-                                        {member.socials?.linkedin && (
-                                            <a
-                                                href={member.socials.linkedin}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                aria-label={`${member.name} LinkedIn`}
-                                                className="inline-flex items-center gap-0.5 text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] rounded"
-                                            >
-                                                <Linkedin className="w-3.5 h-3.5" />
-                                                <ArrowUpRight className="w-3 h-3 opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                                            </a>
-                                        )}
-                                        {member.socials?.twitter && (
-                                            <a
-                                                href={member.socials.twitter}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                aria-label={`${member.name} Twitter`}
-                                                className="inline-flex items-center gap-0.5 text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] rounded"
-                                            >
-                                                <Twitter className="w-3.5 h-3.5" />
-                                                <ArrowUpRight className="w-3 h-3 opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                                            </a>
-                                        )}
+                                                {/* Circular User Avatar */}
+                                                <div className="w-20 h-20 rounded-full bg-[#1e293b]/60 border border-white/[0.08] flex items-center justify-center mb-4">
+                                                    <User className="w-8 h-8 text-[#94a3b8]" strokeWidth={1.5} />
+                                                </div>
+
+                                                {/* Name */}
+                                                <h3 className="text-sm font-bold text-[#f4f4f5] leading-snug mb-1">
+                                                    {member.name}
+                                                </h3>
+
+                                                {/* Role */}
+                                                <p className="text-[11px] font-mono font-semibold text-[#4DBC1B] uppercase tracking-wider mb-1">
+                                                    {member.role}
+                                                </p>
+
+                                                {/* Year */}
+                                                {member.bio && (
+                                                    <p className="text-xs text-[#a1a1aa] mb-4">
+                                                        {member.bio}
+                                                    </p>
+                                                )}
+
+                                                {/* Social Icons */}
+                                                <div className="mt-auto pt-2 flex items-center justify-center gap-3">
+                                                    {member.socials?.github && (
+                                                        <a
+                                                            href={member.socials.github}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            aria-label={`${member.name} GitHub`}
+                                                            className="text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors"
+                                                        >
+                                                            <Github className="w-4 h-4" />
+                                                        </a>
+                                                    )}
+                                                    {member.socials?.linkedin && (
+                                                        <a
+                                                            href={member.socials.linkedin}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            aria-label={`${member.name} LinkedIn`}
+                                                            className="text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors"
+                                                        >
+                                                            <Linkedin className="w-4 h-4" />
+                                                        </a>
+                                                    )}
+                                                    {member.socials?.twitter && (
+                                                        <a
+                                                            href={member.socials.twitter}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            aria-label={`${member.name} Twitter`}
+                                                            className="text-[#a1a1aa] hover:text-[#f4f4f5] transition-colors"
+                                                        >
+                                                            <Twitter className="w-4 h-4" />
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
-                            );
-                        })}
-                    </div>
-                ) : (
-                    <div className="py-12 text-center border-b border-white/[0.06]">
-                        <p className="text-sm font-mono text-[#a1a1aa]">
-                            No members match &ldquo;{searchQuery}&rdquo;.
-                        </p>
-                    </div>
-                )}
-
-                {hasMoreRows && (
-                    <div className="pt-6 flex justify-center">
-                        <button
-                            type="button"
-                            onClick={() => setShowAllRows(!showAllRows)}
-                            className="px-4 py-2 rounded-[4px] border border-white/[0.12] bg-[#111312] hover:bg-[#181b19] hover:border-white/[0.2] text-xs font-mono font-semibold text-[#f4f4f5] active:scale-[0.98] transition-all tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B]"
-                        >
-                            {showAllRows
-                                ? "Show fewer"
-                                : `Show remaining ${filteredEntries.length - INITIAL_DIRECTORY_LIMIT} members`}
-                        </button>
-                    </div>
-                )}
+                            )}
+                        </div>
+                    );
+                })}
             </section>
 
             <Footer />

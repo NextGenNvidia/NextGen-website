@@ -18,6 +18,7 @@ interface EventProps {
     registrationLink?: string;
     variant?: "featured" | "archive";
     indexLabel?: string;
+    onOpenModal?: () => void;
     delay?: number;
 }
 
@@ -45,6 +46,7 @@ export default function EventCard({
     registrationLink,
     variant = "archive",
     indexLabel,
+    onOpenModal,
 }: EventProps) {
     const isUpcoming = status === "upcoming";
     const archivalFilter = !isUpcoming
@@ -168,7 +170,24 @@ export default function EventCard({
                     </div>
 
                     <div className="mt-auto pt-5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
-                        {registrationLink ? (
+                        {onOpenModal ? (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={onOpenModal}
+                                    aria-label={`View details for ${title}`}
+                                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-mono font-semibold uppercase tracking-wider text-[#09090b] bg-[#4DBC1B] rounded-[2px] hover:bg-[#5cd126] active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B]"
+                                >
+                                    <span>View Details</span>
+                                    <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                                {registrationHost && (
+                                    <span className="text-[11px] font-mono text-[#a1a1aa] tracking-wide truncate">
+                                        {registrationHost}
+                                    </span>
+                                )}
+                            </>
+                        ) : registrationLink ? (
                             <>
                                 <a
                                     href={registrationLink}
@@ -279,7 +298,20 @@ export default function EventCard({
 
                 {/* Footer / Action */}
                 <div className="mt-auto pt-4 border-t border-white/[0.08]">
-                    {isUpcoming ? (
+                    {onOpenModal ? (
+                        <button
+                            type="button"
+                            onClick={onOpenModal}
+                            aria-label={`View details for ${title}`}
+                            className="group/link inline-flex items-center justify-between w-full py-1 text-xs font-mono uppercase tracking-[0.12em] text-[#f4f4f5] hover:text-[#4DBC1B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DBC1B] rounded-[2px]"
+                        >
+                            <span>View Details</span>
+                            <ArrowUpRight
+                                className="w-3.5 h-3.5 text-[#a1a1aa] group-hover/link:text-[#4DBC1B] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-all"
+                                aria-hidden="true"
+                            />
+                        </button>
+                    ) : isUpcoming ? (
                         registrationLink ? (
                             <a
                                 href={registrationLink}

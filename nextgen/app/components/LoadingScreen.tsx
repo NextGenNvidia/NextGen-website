@@ -8,11 +8,11 @@ function MobileLoader({ onComplete }: { onComplete: () => void }) {
     const [phase, setPhase] = useState<"ng" | "nextgen" | "done">("ng");
 
     useEffect(() => {
-        const t1 = setTimeout(() => setPhase("nextgen"), 3000);
+        const t1 = setTimeout(() => setPhase("nextgen"), 1500);
         const t2 = setTimeout(() => {
             setPhase("done");
-            setTimeout(onComplete, 600);
-        }, 7000);
+            setTimeout(onComplete, 400);
+        }, 3000);
         return () => { clearTimeout(t1); clearTimeout(t2); };
     }, [onComplete]);
 
@@ -65,7 +65,7 @@ function MobileLoader({ onComplete }: { onComplete: () => void }) {
                             className="absolute inset-y-0 left-0 bg-[#4DBC1B] rounded-full"
                             initial={{ width: "0%" }}
                             animate={{ width: "100%" }}
-                            transition={{ duration: 7, ease: "linear" }}
+                            transition={{ duration: 3, ease: "linear" }}
                         />
                     </div>
                 </motion.div>
@@ -79,11 +79,11 @@ function DesktopLoader({ onComplete }: { onComplete: () => void }) {
     const [phase, setPhase] = useState<"ng" | "nextgen" | "done">("ng");
 
     useEffect(() => {
-        const t1 = setTimeout(() => setPhase("nextgen"), 4000);
+        const t1 = setTimeout(() => setPhase("nextgen"), 1500);
         const t2 = setTimeout(() => {
             setPhase("done");
-            setTimeout(onComplete, 800);
-        }, 9000);
+            setTimeout(onComplete, 400);
+        }, 3000);
         return () => { clearTimeout(t1); clearTimeout(t2); };
     }, [onComplete]);
 
@@ -154,7 +154,7 @@ function DesktopLoader({ onComplete }: { onComplete: () => void }) {
                             className="absolute inset-y-0 left-0 bg-[#4DBC1B] rounded-full"
                             initial={{ width: "0%" }}
                             animate={{ width: "100%" }}
-                            transition={{ duration: 6.5, ease: "linear" }}
+                            transition={{ duration: 3, ease: "linear" }}
                         />
                     </div>
 
